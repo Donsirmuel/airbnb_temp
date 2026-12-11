@@ -1,180 +1,235 @@
-import React from 'react';
-import { ChatCircleDots, ShieldCheck, WifiHigh, Key } from '@phosphor-icons/react';
+import React, { useRef } from 'react';
+import { ArrowUpRight, ArrowRight, ChatCircleDots } from '@phosphor-icons/react';
 import { useBooking } from '../context/BookingContext';
 import { Currency } from '../types';
 import { BrandLogo } from './BrandLogo';
+import { useScrollAnimation, gsap } from '../hooks/useScrollAnimation';
+
+const FOOTER_CITIES = [
+  'Lagos',
+  'Abuja',
+  'London',
+  'New York',
+  'Cape Town',
+  'Dubai',
+  'Kyoto',
+  'Cairo',
+  'Brisbane',
+  'Highlands',
+];
 
 export const Footer: React.FC = () => {
-  const { navigate, currency, setCurrency, currencyList, getWhatsAppConciergeUrl } = useBooking();
+  const {
+    navigate,
+    currentRoute,
+    currency,
+    setCurrency,
+    currencyList,
+    getWhatsAppConciergeUrl,
+    setCatalogIntent,
+    updateSearchParam,
+  } = useBooking();
+
+  const footerRef = useRef<HTMLElement>(null);
+
+  useScrollAnimation(() => {
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !footerRef.current) return;
+
+    const revealItems = footerRef.current.querySelectorAll('.footer-reveal');
+    if (revealItems.length > 0) {
+      gsap.fromTo(
+        revealItems,
+        { opacity: 0, y: 24 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.75,
+          stagger: 0.1,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: footerRef.current,
+            start: 'top 88%',
+            once: true,
+          },
+        }
+      );
+    }
+  }, [currentRoute]);
+
+  const jumpToSection = (sectionId: string) => {
+    if (currentRoute !== '/') {
+      navigate('/');
+      setTimeout(() => {
+        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+      }, 420);
+    } else {
+      document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  const openCity = (city: string) => {
+    updateSearchParam('destination', city);
+    setCatalogIntent('stays');
+    navigate('/residences');
+  };
 
   return (
-    <footer className="w-full bg-[#120E0C] border-t border-[#F5EBE6]/10 text-[#A3968E] pt-16 pb-12 px-6 sm:px-12 lg:px-20 mt-20">
-      <div className="max-w-7xl mx-auto">
-        
-        {/* Top Feature Bar */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pb-14 border-b border-[#F5EBE6]/10">
-          <div className="flex items-start gap-4">
-            <div className="w-10 h-10 rounded-2xl bg-[#1C1613] border border-[#F5EBE6]/10 flex items-center justify-center text-[#F5EBE6] shrink-0">
-              <Key className="w-5 h-5 text-[#F5EBE6]" />
-            </div>
-            <div>
-              <h4 className="text-sm font-serif text-[#F5EBE6] font-medium">Private homes</h4>
-              <p className="text-xs text-[#A3968E] mt-1 leading-relaxed">
-                You have the entire apartment to yourself with your own front door. No shared kitchens or hosts living on site.
-              </p>
-            </div>
+    <footer
+      ref={footerRef}
+      className="w-full bg-[#F1EDE5] border-t border-[#DFD8CB] text-[#6B6259] mt-16 overflow-hidden"
+    >
+      <div className="max-w-7xl mx-auto px-5 sm:px-10 lg:px-20 pt-16 sm:pt-20 pb-10">
+        {/* Band 1: Expressive Architectural Statement + Direct Contact */}
+        <div className="footer-reveal grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 pb-14 border-b border-[#DFD8CB] items-end">
+          <div className="lg:col-span-7 space-y-6">
+            <BrandLogo size="md" light={false} showSubtext={false} />
+            <p
+              className="font-serif text-[#1C1815] font-normal leading-[1.15] tracking-tight max-w-2xl"
+              style={{ fontSize: 'clamp(1.75rem, 3.1vw, 2.75rem)', textWrap: 'balance' } as React.CSSProperties}
+            >
+              Quiet rooms, tested fiber, and straightforward leases across ten cities.
+            </p>
           </div>
 
-          <div className="flex items-start gap-4">
-            <div className="w-10 h-10 rounded-2xl bg-[#1C1613] border border-[#F5EBE6]/10 flex items-center justify-center text-[#F5EBE6] shrink-0">
-              <WifiHigh className="w-5 h-5 text-[#F5EBE6]" />
-            </div>
-            <div>
-              <h4 className="text-sm font-serif text-[#F5EBE6] font-medium">Tested fiber internet</h4>
-              <p className="text-xs text-[#A3968E] mt-1 leading-relaxed">
-                We test the upload and download speeds before you arrive so video calls and large file transfers run smoothly.
-              </p>
-            </div>
-          </div>
+          <div className="lg:col-span-5 flex flex-col gap-3">
+            <a
+              href={getWhatsAppConciergeUrl('Hello Near Home team, I need assistance with a stay or rental viewing.')}
+              target="_blank"
+              rel="noreferrer"
+              className="group flex items-center justify-between py-3.5 px-4 rounded-xl bg-white border border-[#E4DFD5] hover:border-[#1C1815] transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <ChatCircleDots className="w-4 h-4 text-[#2D5A46]" />
+                <div>
+                  <span className="text-xs text-[#6B6259] block">WhatsApp desk</span>
+                  <span className="text-sm font-medium text-[#1C1815] tabular-nums">+234 812 345 6789</span>
+                </div>
+              </div>
+              <ArrowUpRight className="w-4 h-4 text-[#6B6259] group-hover:text-[#1C1815] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+            </a>
 
-          <div className="flex items-start gap-4">
-            <div className="w-10 h-10 rounded-2xl bg-[#1C1613] border border-[#F5EBE6]/10 flex items-center justify-center text-[#F5EBE6] shrink-0">
-              <ShieldCheck className="w-5 h-5 text-[#F5EBE6]" />
-            </div>
-            <div>
-              <h4 className="text-sm font-serif text-[#F5EBE6] font-medium">Checked in person</h4>
-              <p className="text-xs text-[#A3968E] mt-1 leading-relaxed">
-                We visit each home to inspect window sealing, water pressure, air conditioning, and cleanliness before listing it.
-              </p>
-            </div>
+            <a
+              href="mailto:hello@nearhome.com"
+              className="group flex items-center justify-between py-3.5 px-4 rounded-xl bg-white border border-[#E4DFD5] hover:border-[#1C1815] transition-colors"
+            >
+              <div>
+                <span className="text-xs text-[#6B6259] block">Email</span>
+                <span className="text-sm font-medium text-[#1C1815]">hello@nearhome.com</span>
+              </div>
+              <ArrowUpRight className="w-4 h-4 text-[#6B6259] group-hover:text-[#1C1815] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+            </a>
           </div>
         </div>
 
-        {/* Main Sitemap Columns */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 py-14 border-b border-[#F5EBE6]/10">
-          
-          {/* Column 1: Brand & WhatsApp Concierge */}
-          <div className="lg:col-span-2 flex flex-col justify-between">
+        {/* Band 2: Interactive City Index + Refined Directory Links */}
+        <div className="footer-reveal grid grid-cols-1 lg:grid-cols-12 gap-10 py-12 border-b border-[#DFD8CB]">
+          {/* Interactive City List */}
+          <div className="lg:col-span-6">
+            <span className="text-xs font-medium text-[#6B6259] block mb-4">Cities we operate in</span>
+            <div className="flex flex-wrap gap-x-5 gap-y-2.5">
+              {FOOTER_CITIES.map(city => (
+                <button
+                  key={city}
+                  type="button"
+                  onClick={() => openCity(city)}
+                  className="text-sm sm:text-base font-serif text-[#1C1815] hover:text-[#B56A45] transition-colors cursor-pointer"
+                >
+                  {city}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Clean Directory Columns */}
+          <div className="lg:col-span-4 grid grid-cols-2 gap-8">
             <div>
-              <BrandLogo size="lg" />
-              <p className="text-xs text-[#A3968E] mt-4 max-w-sm leading-relaxed">
-                Furnished apartments and homes across ten cities, set up with real workspaces, reliable internet, and quiet bedrooms.
-              </p>
+              <span className="text-xs font-medium text-[#6B6259] block mb-3">Homes</span>
+              <ul className="space-y-2.5 text-sm text-[#1C1815]">
+                <li>
+                  <button
+                    onClick={() => {
+                      setCatalogIntent('stays');
+                      updateSearchParam('destination', 'all');
+                      navigate('/residences');
+                    }}
+                    className="hover:text-[#B56A45] transition-colors cursor-pointer inline-flex items-center gap-1 group"
+                  >
+                    <span>Short stays</span>
+                    <ArrowRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </button>
+                </li>
+                <li>
+                  <button
+                    onClick={() => {
+                      setCatalogIntent('rent');
+                      updateSearchParam('destination', 'all');
+                      navigate('/residences');
+                    }}
+                    className="hover:text-[#B56A45] transition-colors cursor-pointer inline-flex items-center gap-1 group"
+                  >
+                    <span>Properties for rent</span>
+                    <ArrowRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </button>
+                </li>
+                <li>
+                  <button
+                    onClick={() => jumpToSection('standards')}
+                    className="hover:text-[#B56A45] transition-colors cursor-pointer"
+                  >
+                    Our standards
+                  </button>
+                </li>
+                <li>
+                  <button
+                    onClick={() => jumpToSection('reviews')}
+                    className="hover:text-[#B56A45] transition-colors cursor-pointer"
+                  >
+                    Guest notes
+                  </button>
+                </li>
+              </ul>
             </div>
 
-            <div className="mt-8">
-              <span className="text-[10px] uppercase tracking-widest text-[#A3968E] block font-mono mb-2">Direct WhatsApp desk</span>
-              <a
-                href={getWhatsAppConciergeUrl('Hello Near Home team, I need assistance with a reservation inquiry.')}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-3 px-4 py-2.5 rounded-full bg-[#1C1613] border border-[#F5EBE6]/15 hover:border-[#F5EBE6]/40 text-xs text-[#F5EBE6] transition-all group"
-              >
-                <ChatCircleDots className="w-4 h-4 text-emerald-400 group-hover:scale-110 transition-transform" />
-                <span>WhatsApp: +234 812 345 6789</span>
-                <span className="text-[10px] text-emerald-400 font-mono ml-1">● Active</span>
-              </a>
+            <div>
+              <span className="text-xs font-medium text-[#6B6259] block mb-3">Support</span>
+              <ul className="space-y-2.5 text-sm text-[#1C1815]">
+                <li>
+                  <button
+                    onClick={() => navigate('/support')}
+                    className="hover:text-[#B56A45] transition-colors cursor-pointer"
+                  >
+                    Help and FAQs
+                  </button>
+                </li>
+                <li>
+                  <button
+                    onClick={() => navigate('/support')}
+                    className="hover:text-[#B56A45] transition-colors cursor-pointer"
+                  >
+                    Extended stays
+                  </button>
+                </li>
+                <li>
+                  <span className="text-[#6B6259] tabular-nums">+234 1 800 9900</span>
+                </li>
+              </ul>
             </div>
           </div>
 
-          {/* Column 2: Flagship Stays */}
-          <div>
-            <h5 className="font-mono text-xs uppercase tracking-widest text-[#F5EBE6] mb-4">Residences</h5>
-            <ul className="space-y-2.5 text-xs">
-              <li>
-                <button onClick={() => navigate('/residences')} className="hover:text-[#F5EBE6] transition-colors">
-                  All residences
-                </button>
-              </li>
-              <li>
-                <button onClick={() => navigate('/residences/the-oakwood-loft-lagos')} className="hover:text-[#F5EBE6] transition-colors">
-                  Ikoyi, Lagos
-                </button>
-              </li>
-              <li>
-                <button onClick={() => navigate('/residences/the-mews-library-london')} className="hover:text-[#F5EBE6] transition-colors">
-                  Kensington, London
-                </button>
-              </li>
-              <li>
-                <button onClick={() => navigate('/residences/the-cast-iron-brownstone-new-york')} className="hover:text-[#F5EBE6] transition-colors">
-                  Brooklyn Heights, NY
-                </button>
-              </li>
-              <li>
-                <button onClick={() => navigate('/residences/the-hinoki-pavilion-kyoto')} className="hover:text-[#F5EBE6] transition-colors">
-                  Higashiyama, Kyoto
-                </button>
-              </li>
-              <li>
-                <button onClick={() => navigate('/residences/the-desert-modernist-penthouse-dubai')} className="hover:text-[#F5EBE6] transition-colors">
-                  Downtown Dubai
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          {/* Column 3: Standards */}
-          <div>
-            <h5 className="font-mono text-xs uppercase tracking-widest text-[#F5EBE6] mb-4">Standards</h5>
-            <ul className="space-y-2.5 text-xs">
-              <li>
-                <button onClick={() => navigate('/experience')} className="hover:text-[#F5EBE6] transition-colors">
-                  Keyless door entry
-                </button>
-              </li>
-              <li>
-                <button onClick={() => navigate('/experience')} className="hover:text-[#F5EBE6] transition-colors">
-                  Workspaces and seating
-                </button>
-              </li>
-              <li>
-                <button onClick={() => navigate('/experience')} className="hover:text-[#F5EBE6] transition-colors">
-                  Meals and groceries
-                </button>
-              </li>
-              <li>
-                <button onClick={() => navigate('/experience')} className="hover:text-[#F5EBE6] transition-colors">
-                  Airport pickups
-                </button>
-              </li>
-              <li>
-                <button onClick={() => navigate('/support')} className="hover:text-[#F5EBE6] transition-colors">
-                  Monthly stays (30+ days)
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          {/* Column 4: Support & Currency */}
-          <div>
-            <h5 className="font-mono text-xs uppercase tracking-widest text-[#F5EBE6] mb-4">Help & contact</h5>
-            <ul className="space-y-2.5 text-xs mb-6">
-              <li>
-                <button onClick={() => navigate('/support')} className="hover:text-[#F5EBE6] transition-colors">
-                  Questions and inquiries
-                </button>
-              </li>
-              <li>
-                <a href="mailto:concierge@nearhome.luxury" className="hover:text-[#F5EBE6] transition-colors">
-                  concierge@nearhome.luxury
-                </a>
-              </li>
-              <li>
-                <span className="text-stone-400">In-stay line: +234 1 800 9900</span>
-              </li>
-            </ul>
-
-            <span className="text-[10px] uppercase tracking-widest text-[#A3968E] block font-mono mb-2">Display currency</span>
-            <div className="flex flex-wrap gap-1.5">
+          {/* Currency Selector */}
+          <div className="lg:col-span-2 lg:text-right">
+            <span className="text-xs font-medium text-[#6B6259] block mb-3">Currency</span>
+            <div className="inline-flex flex-wrap lg:justify-end gap-1.5">
               {currencyList.map(c => (
                 <button
                   key={c.code}
+                  type="button"
                   onClick={() => setCurrency(c.code as Currency)}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-mono transition-colors ${
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                     currency === c.code
-                      ? 'bg-[#F5EBE6] text-[#120E0C] font-semibold'
-                      : 'bg-[#1C1613] text-[#A3968E] hover:text-[#F5EBE6] border border-[#F5EBE6]/10'
+                      ? 'bg-[#1C1815] text-[#FAF8F5]'
+                      : 'bg-white text-[#6B6259] hover:text-[#1C1815] border border-[#E4DFD5]'
                   }`}
                 >
                   {c.code}
@@ -182,25 +237,33 @@ export const Footer: React.FC = () => {
               ))}
             </div>
           </div>
-
         </div>
 
-        {/* Bottom Legal & Guarantee */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-[#A3968E]/80">
-          <p>© {new Date().getFullYear()} Near Home Residences Limited. All rights reserved.</p>
+        {/* Band 3: Colophon & Subtle Oversized Wordmark */}
+        <div className="footer-reveal pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#6B6259]">
+          <p>© {new Date().getFullYear()} Near Home Residences Limited</p>
           <div className="flex items-center gap-6">
-            <button onClick={() => navigate('/experience')} className="hover:text-[#F5EBE6] transition-colors">
-              How we check homes
+            <button onClick={() => jumpToSection('standards')} className="hover:text-[#1C1815] transition-colors cursor-pointer">
+              Inspection checklist
             </button>
-            <button onClick={() => navigate('/support')} className="hover:text-[#F5EBE6] transition-colors">
+            <button onClick={() => navigate('/support')} className="hover:text-[#1C1815] transition-colors cursor-pointer">
               Privacy policy
             </button>
-            <button onClick={() => navigate('/support')} className="hover:text-[#F5EBE6] transition-colors">
-              Booking and cancellation terms
+            <button onClick={() => navigate('/support')} className="hover:text-[#1C1815] transition-colors cursor-pointer">
+              Booking and lease terms
             </button>
           </div>
         </div>
+      </div>
 
+      {/* Whisper-quiet bottom architectural baseline */}
+      <div className="max-w-7xl mx-auto px-5 sm:px-10 lg:px-20 pb-2 select-none pointer-events-none" aria-hidden="true">
+        <div
+          className="font-serif font-normal tracking-tight text-[#1C1815]/[0.06] leading-[0.82] text-center whitespace-nowrap overflow-hidden"
+          style={{ fontSize: 'clamp(4rem, 15vw, 12.5rem)' }}
+        >
+          Near Home
+        </div>
       </div>
     </footer>
   );

@@ -24,7 +24,6 @@ export const CuratedImage: React.FC<CuratedImageProps> = ({
   const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
 
-  // Aspect ratio helper classes
   const aspectClass = {
     video: 'aspect-[16/10]',
     square: 'aspect-square',
@@ -51,29 +50,24 @@ export const CuratedImage: React.FC<CuratedImageProps> = ({
 
   return (
     <div
-      className={`${positionClass} overflow-hidden bg-[#181310] ${aspectClass} ${containerClassName}`.trim()}
+      className={`${positionClass} overflow-hidden bg-[#EAE5DC] ${aspectClass} ${containerClassName}`.trim()}
     >
-      {/* Blur-Up Placeholder & Shimmer Skeleton */}
+      {/* Subtle warm stone shimmer skeleton while loading */}
       <div
-        className={`absolute inset-0 z-0 bg-gradient-to-tr from-[#1A1411] via-[#241C17] to-[#1C1613] transition-opacity duration-700 ease-out ${
+        className={`absolute inset-0 z-0 bg-gradient-to-tr from-[#E6E0D5] via-[#EFEBE3] to-[#E2DBD0] transition-opacity duration-700 ease-out ${
           isLoaded ? 'opacity-0 pointer-events-none' : 'opacity-100'
         }`}
       >
-        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[#F5EBE6]/5 to-transparent animate-pulse" />
-        {/* Subtle architectural emblem watermark during load */}
-        <div className="absolute inset-0 flex items-center justify-center opacity-20">
-          <div className="w-8 h-8 rounded-full border border-[#F5EBE6]/40 flex items-center justify-center">
-            <div className="w-3 h-3 rounded-full bg-[#F5EBE6]/60" />
-          </div>
-        </div>
+        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/35 to-transparent animate-pulse" />
       </div>
 
-      {/* Target Image with Smooth Reveal */}
+      {/* Target Image */}
       <img
         src={activeSrc}
         alt={alt}
         loading={priority ? 'eager' : 'lazy'}
         decoding="async"
+        referrerPolicy="no-referrer"
         onLoad={handleImageLoad}
         onError={handleImageError}
         className={`w-full h-full object-cover transition-all duration-700 ease-out ${

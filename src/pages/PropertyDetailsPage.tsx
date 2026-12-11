@@ -1,8 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  MapPin, WifiHigh as Wifi, ShieldCheck, Clock, Bed, ArrowsOut as Maximize2, 
-  CalendarBlank as CalendarIcon, Users, Check, CaretRight as ChevronRight, 
-  ArrowLeft, Coffee, ForkKnife as Utensils, Wine, ChatCircleDots as MessageSquare, Sparkle as Sparkles 
+import {
+  WifiHigh as Wifi,
+  ShieldCheck,
+  ArrowsOut as Maximize2,
+  CalendarBlank as CalendarIcon,
+  Users,
+  Check,
+  CaretRight as ChevronRight,
+  Coffee,
+  ForkKnife as Utensils,
+  Wine,
+  ChatCircleDots as MessageSquare,
 } from '@phosphor-icons/react';
 import { useBooking } from '../context/BookingContext';
 import { PROPERTIES } from '../data/properties';
@@ -10,53 +18,85 @@ import { Property } from '../types';
 import { PhotoLightbox } from '../components/PhotoLightbox';
 import { DatePickerModal } from '../components/DatePickerModal';
 import { CuratedImage } from '../components/CuratedImage';
-import { useScrollAnimation, gsap, ScrollTrigger } from '../hooks/useScrollAnimation';
+import { useScrollAnimation, gsap } from '../hooks/useScrollAnimation';
 
 interface PropertyDetailsPageProps {
   slug?: string;
 }
 
 export const PropertyDetailsPage: React.FC<PropertyDetailsPageProps> = ({ slug: propSlug }) => {
-  const { 
-    currentRoute, navigate, searchParams, updateSearchParam, 
-    formatPrice, calculateNights, getPricingBreakdown, getWhatsAppConciergeUrl,
-    showToast
+  const {
+    currentRoute,
+    navigate,
+    searchParams,
+    updateSearchParam,
+    formatPrice,
+    getPricingBreakdown,
+    getWhatsAppConciergeUrl,
+    showToast,
   } = useBooking();
 
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [datePickerOpen, setDatePickerOpen] = useState(false);
 
-  // Extract slug from props or URL
   const activeSlug = propSlug || currentRoute.replace('/residences/', '').split('/')[0] || 'the-oakwood-loft-lagos';
-  
   const property: Property = PROPERTIES.find(p => p.slug === activeSlug || p.id === activeSlug) || PROPERTIES[0];
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [activeSlug]);
 
-  // Bind GSAP animations for Property Details
   useScrollAnimation(() => {
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+
     const titleLines = document.querySelectorAll('.hero-title-line');
+    const galleryFrames = document.querySelectorAll('.detail-gallery-frame');
+    const specBar = document.querySelector('.detail-spec-bar');
+    const detailBlocks = document.querySelectorAll('.detail-reveal-block');
+
     if (titleLines.length > 0) {
       gsap.fromTo(
         titleLines,
-        { y: 60, opacity: 0 },
-        { y: 0, opacity: 1, duration: 1.2, stagger: 0.15, ease: 'power4.out' }
+        { y: 28, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.7, stagger: 0.08, ease: 'power3.out' }
       );
     }
 
-    // Sticky sidebar micro-interaction
-    const sidebar = document.querySelector('.sticky-checkout-sidebar');
-    if (sidebar) {
-      ScrollTrigger.create({
-        trigger: sidebar,
-        start: 'top 120px',
-        onEnter: () => gsap.to(sidebar, { boxShadow: '0 25px 50px -12px rgba(0,0,0,0.7)', duration: 0.3 }),
-        onLeaveBack: () => gsap.to(sidebar, { boxShadow: '0 10px 25px -5px rgba(0,0,0,0.3)', duration: 0.3 }),
-      });
+    if (galleryFrames.length > 0) {
+      gsap.fromTo(
+        galleryFrames,
+        { opacity: 0, y: 18, scale: 0.985 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.65, stagger: 0.06, ease: 'power2.out', clearProps: 'transform' }
+      );
     }
+
+    if (specBar) {
+      gsap.fromTo(
+        specBar,
+        { opacity: 0, y: 16 },
+        { opacity: 1, y: 0, duration: 0.55, delay: 0.15, ease: 'power2.out', clearProps: 'transform' }
+      );
+    }
+
+    detailBlocks.forEach(block => {
+      gsap.fromTo(
+        block,
+        { opacity: 0, y: 22 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.6,
+          ease: 'power2.out',
+          scrollTrigger: {
+            trigger: block,
+            start: 'top 86%',
+            once: true,
+          },
+        }
+      );
+    });
   }, [activeSlug]);
 
   const pricing = getPricingBreakdown(property);
@@ -69,22 +109,21 @@ export const PropertyDetailsPage: React.FC<PropertyDetailsPageProps> = ({ slug: 
 
   const handleProceedToCheckout = () => {
     showToast({
-      title: 'Added to Reservation',
-      message: `${property.title} in ${property.city} selected for ${pricing.nights} nights. Proceeding to checkout.`,
+      title: 'Added to reservation',
+      message: `${property.title} in ${property.city} selected for ${pricing.nights} nights.`,
       type: 'booking',
     });
     navigate(`/book/${property.slug}`);
   };
 
   const getPlaceIcon = (icon: string) => {
-    if (icon === 'coffee') return <Coffee className="w-4 h-4 text-[#F5EBE6]" />;
-    if (icon === 'utensils') return <Utensils className="w-4 h-4 text-[#F5EBE6]" />;
-    return <Wine className="w-4 h-4 text-[#F5EBE6]" />;
+    if (icon === 'coffee') return <Coffee className="w-4 h-4 text-[#B56A45]" />;
+    if (icon === 'utensils') return <Utensils className="w-4 h-4 text-[#B56A45]" />;
+    return <Wine className="w-4 h-4 text-[#B56A45]" />;
   };
 
   return (
-    <div className="w-full pt-32 pb-28 sm:pb-36 px-6 sm:px-12 lg:px-20 max-w-7xl mx-auto">
-      {/* Lightbox & Calendar Modals */}
+    <div className="w-full pt-12 sm:pt-16 pb-24 px-6 sm:px-12 lg:px-20 max-w-7xl mx-auto">
       <PhotoLightbox
         isOpen={lightboxOpen}
         images={gallery}
@@ -93,80 +132,59 @@ export const PropertyDetailsPage: React.FC<PropertyDetailsPageProps> = ({ slug: 
         onClose={() => setLightboxOpen(false)}
       />
 
-      <DatePickerModal
-        isOpen={datePickerOpen}
-        onClose={() => setDatePickerOpen(false)}
-      />
+      <DatePickerModal isOpen={datePickerOpen} onClose={() => setDatePickerOpen(false)} />
 
       {/* Breadcrumb Navigation */}
-      <div className="flex items-center gap-2 text-xs font-mono text-[#A3968E] mb-6">
-        <button onClick={() => navigate('/')} className="hover:text-[#F5EBE6] transition-colors">
+      <div className="flex items-center gap-2 text-xs text-[#6B6259] mb-6">
+        <button onClick={() => navigate('/')} className="hover:text-[#1C1815] transition-colors cursor-pointer">
           Home
         </button>
-        <ChevronRight className="w-3 h-3 text-[#A3968E]/60" />
-        <button onClick={() => navigate('/residences')} className="hover:text-[#F5EBE6] transition-colors">
-          Residences
+        <ChevronRight className="w-3 h-3 text-[#6B6259]/60" />
+        <button onClick={() => navigate('/residences')} className="hover:text-[#1C1815] transition-colors cursor-pointer">
+          Short stays
         </button>
-        <ChevronRight className="w-3 h-3 text-[#A3968E]/60" />
-        <span className="text-[#F5EBE6] truncate">{property.title}</span>
+        <ChevronRight className="w-3 h-3 text-[#6B6259]/60" />
+        <span className="text-[#1C1815] font-medium truncate">{property.title}</span>
       </div>
 
       {/* Header Info */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
         <div>
-          <div className="flex items-center gap-2 mb-2">
-            <span className="px-3 py-1 rounded-full bg-[#1C1613] border border-[#F5EBE6]/15 text-[11px] font-mono text-[#F5EBE6] flex items-center gap-1.5">
-              <MapPin className="w-3 h-3 text-[#A3968E]" />
-              <span>{property.neighborhoodArea}, {property.country}</span>
-            </span>
-            {property.tier && (
-              <span className="px-3 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/30 text-[10px] font-mono text-amber-200">
-                {property.tier} Grade
-              </span>
-            )}
+          <div className="text-sm font-medium text-[#B56A45] mb-1.5">
+            {property.neighborhoodArea}, {property.country}
           </div>
-          <h1 className="font-serif text-3xl sm:text-5xl text-[#F5EBE6] font-normal tracking-tight">
+          <h1 className="font-serif text-3xl sm:text-5xl text-[#1C1815] font-normal tracking-tight">
             <span className="hero-title-line block">{property.title}</span>
           </h1>
         </div>
 
-        <div className="flex items-center gap-3">
-          <a
-            href={getWhatsAppConciergeUrl(`Hello, I have a quick question about staying at ${property.title}.`)}
-            target="_blank"
-            rel="noreferrer"
-            className="px-4 py-2.5 rounded-full bg-[#1C1613] border border-[#F5EBE6]/15 hover:border-[#F5EBE6]/30 text-xs text-[#F5EBE6] flex items-center gap-2 transition-colors"
-          >
-            <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Message our desk</span>
-          </a>
-        </div>
+        <a
+          href={getWhatsAppConciergeUrl(`Hello, I have a question about staying at ${property.title}.`)}
+          target="_blank"
+          rel="noreferrer"
+          className="px-4 py-2.5 rounded-lg bg-white border border-[#E4DFD5] hover:border-[#1C1815] text-sm text-[#1C1815] inline-flex items-center gap-2 transition-colors self-start md:self-auto whitespace-nowrap"
+        >
+          <MessageSquare className="w-4 h-4 text-[#2D5A46]" />
+          <span>Ask about this home</span>
+        </a>
       </div>
 
-      {/* ============================================================ */}
-      {/* EDITORIAL ASYMMETRICAL PHOTO GALLERY                         */}
-      {/* ============================================================ */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-3 rounded-3xl overflow-hidden mb-12 relative">
-        {/* Massive Primary Hero Photo */}
+      {/* Photo Gallery Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-3 rounded-xl overflow-hidden mb-10">
         <div
           onClick={() => handleOpenLightbox(0)}
-          className="lg:col-span-2 relative h-96 lg:h-[500px] overflow-hidden group cursor-pointer bg-black"
+          className="detail-gallery-frame lg:col-span-2 relative h-80 sm:h-96 lg:h-[460px] overflow-hidden group cursor-pointer bg-[#EAE5DC]"
         >
           <CuratedImage
             src={gallery[0]}
-            alt={`${property.title} Main Architecture`}
+            alt={`${property.title} main living room`}
             className="group-hover:scale-105 transition-transform duration-700 ease-out"
             containerClassName="w-full h-full"
             priority={true}
           />
-          <div className="absolute inset-0 bg-black/20 group-hover:bg-transparent transition-colors pointer-events-none"></div>
-          <div className="absolute bottom-4 left-4 px-3 py-1 rounded-full bg-[#120E0C]/80 backdrop-blur-md text-[11px] font-mono text-[#F5EBE6] pointer-events-none">
-            Main living space
-          </div>
         </div>
 
-        {/* 4 Secondary Architectural Thumbnails */}
-        <div className="lg:col-span-2 grid grid-cols-2 gap-3 h-96 lg:h-[500px]">
+        <div className="lg:col-span-2 grid grid-cols-2 gap-3 h-80 sm:h-96 lg:h-[460px]">
           {gallery.slice(1, 5).map((img, idx) => {
             const photoIdx = idx + 1;
             const isLast = idx === 3;
@@ -174,21 +192,22 @@ export const PropertyDetailsPage: React.FC<PropertyDetailsPageProps> = ({ slug: 
               <div
                 key={idx}
                 onClick={() => handleOpenLightbox(photoIdx)}
-                className="relative overflow-hidden group cursor-pointer bg-black rounded-xl"
+                className="detail-gallery-frame relative overflow-hidden group cursor-pointer bg-[#EAE5DC]"
               >
                 <CuratedImage
                   src={img}
-                  alt={`${property.title} View ${photoIdx}`}
+                  alt={`${property.title} view ${photoIdx}`}
                   className="group-hover:scale-105 transition-transform duration-700 ease-out"
                   containerClassName="w-full h-full"
                 />
-                <div className="absolute inset-0 bg-black/20 group-hover:bg-transparent transition-colors pointer-events-none"></div>
 
                 {isLast && (
-                  <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex flex-col items-center justify-center text-center p-4 pointer-events-none">
-                    <Maximize2 className="w-5 h-5 text-[#F5EBE6] mb-1" />
-                    <span className="text-xs font-serif text-[#F5EBE6] font-medium">All photos</span>
-                    <span className="text-[10px] font-mono text-[#A3968E] mt-0.5">({gallery.length} photos)</span>
+                  <div className="absolute inset-0 bg-[#1C1815]/55 backdrop-blur-[2px] flex flex-col items-center justify-center text-center p-4 pointer-events-none">
+                    <Maximize2 className="w-5 h-5 text-white mb-1" />
+                    <span className="text-sm font-medium text-white">All photos</span>
+                    <span className="text-xs text-white/80 mt-0.5 tabular-nums">
+                      {gallery.length} total
+                    </span>
                   </div>
                 )}
               </div>
@@ -197,86 +216,67 @@ export const PropertyDetailsPage: React.FC<PropertyDetailsPageProps> = ({ slug: 
         </div>
       </div>
 
-      {/* ============================================================ */}
-      {/* HIGH-VISIBILITY PROPERTY SPECIFICATIONS BAR                  */}
-      {/* ============================================================ */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 p-4 sm:p-6 rounded-3xl bg-[#1C1613] border border-[#F5EBE6]/15 mb-16 text-center">
+      {/* Specifications Bar */}
+      <div className="detail-spec-bar grid grid-cols-2 sm:grid-cols-5 gap-3 p-4 sm:p-5 rounded-xl bg-white border border-[#E4DFD5] mb-14 text-center tabular-nums">
         <div className="p-2">
-          <span className="text-[10px] uppercase font-mono text-[#A3968E] block mb-1">Size</span>
-          <span className="text-sm sm:text-base font-serif text-[#F5EBE6] font-medium">
+          <span className="text-xs text-[#6B6259] block mb-1">Floor area</span>
+          <span className="text-sm font-semibold text-[#1C1815]">
             {property.scaleSqFt.toLocaleString()} sq ft
           </span>
         </div>
 
-        <div className="p-2 border-l border-[#F5EBE6]/10">
-          <span className="text-[10px] uppercase font-mono text-[#A3968E] block mb-1">Soundproofing</span>
-          <span className="text-xs sm:text-sm font-mono text-[#F5EBE6] font-medium">
-            {property.acousticsRating.split(' ')[0]} {property.acousticsRating.split(' ')[1]}
+        <div className="p-2 border-l border-[#E4DFD5]">
+          <span className="text-xs text-[#6B6259] block mb-1">Windows and sound</span>
+          <span className="text-sm font-semibold text-[#1C1815]">
+            {property.acousticsRating}
           </span>
         </div>
 
-        <div className="p-2 border-l border-[#F5EBE6]/10">
-          <span className="text-[10px] uppercase font-mono text-[#A3968E] block mb-1">Wi-Fi speed</span>
-          <span className="text-xs sm:text-sm font-mono text-emerald-400 font-semibold flex items-center justify-center gap-1">
-            <Wifi className="w-3.5 h-3.5" />
+        <div className="p-2 sm:border-l border-[#E4DFD5]">
+          <span className="text-xs text-[#6B6259] block mb-1">Tested fiber</span>
+          <span className="text-sm font-semibold text-[#2D5A46] inline-flex items-center justify-center gap-1">
+            <Wifi className="w-4 h-4" />
             <span>{property.fiberSpeedMbps} Mbps</span>
           </span>
         </div>
 
-        <div className="p-2 border-l border-[#F5EBE6]/10">
-          <span className="text-[10px] uppercase font-mono text-[#A3968E] block mb-1">Check-in / out</span>
-          <span className="text-xs sm:text-sm font-mono text-[#F5EBE6] font-medium">
+        <div className="p-2 border-l border-[#E4DFD5]">
+          <span className="text-xs text-[#6B6259] block mb-1">Check-in / out</span>
+          <span className="text-sm font-semibold text-[#1C1815]">
             {property.checkInTime} / {property.checkOutTime}
           </span>
         </div>
 
-        <div className="col-span-2 sm:col-span-1 p-2 sm:border-l border-[#F5EBE6]/10">
-          <span className="text-[10px] uppercase font-mono text-[#A3968E] block mb-1">Beds</span>
-          <span className="text-xs sm:text-sm font-serif text-[#F5EBE6] font-medium truncate block">
+        <div className="col-span-2 sm:col-span-1 p-2 sm:border-l border-[#E4DFD5]">
+          <span className="text-xs text-[#6B6259] block mb-1">Beds</span>
+          <span className="text-sm font-semibold text-[#1C1815] truncate block">
             {property.bedConfig}
           </span>
         </div>
       </div>
 
-      {/* ============================================================ */}
-      {/* 2-COLUMN MAIN CONTENT & STICKY RESERVATION SIDEBAR           */}
-      {/* ============================================================ */}
+      {/* Main Content + Sticky Reservation Sidebar */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-        
-        {/* Left 7-Col: Architectural Narrative & Breakdown */}
-        <div className="lg:col-span-7 space-y-16">
-          
-          {/* Architectural Story */}
-          <div>
-            <span className="text-xs uppercase tracking-[0.2em] font-mono text-[#A3968E] block mb-2">The space</span>
-            <h2 className="font-serif text-2xl sm:text-3xl text-[#F5EBE6] font-normal mb-4">
-              About this home
-            </h2>
-            <p className="text-sm text-[#F5EBE6]/90 leading-relaxed font-light mb-4">
-              {property.desc}
-            </p>
-            <p className="text-sm text-[#A3968E] leading-relaxed font-light">
-              {property.architecturalStory}
-            </p>
+        <div className="lg:col-span-7 space-y-12">
+          <div className="detail-reveal-block">
+            <h2 className="font-serif text-2xl sm:text-3xl text-[#1C1815] font-normal mb-4">About this home</h2>
+            <p className="text-sm sm:text-base text-[#1C1815] leading-relaxed mb-4">{property.desc}</p>
+            <p className="text-sm text-[#6B6259] leading-relaxed">{property.architecturalStory}</p>
           </div>
 
-          {/* Grouped Amenities Matrix */}
-          <div className="pt-8 border-t border-[#F5EBE6]/10">
-            <span className="text-xs uppercase tracking-[0.2em] font-mono text-[#A3968E] block mb-2">Included</span>
-            <h2 className="font-serif text-2xl sm:text-3xl text-[#F5EBE6] font-normal mb-6">
-              What is included
-            </h2>
+          <div className="detail-reveal-block pt-8 border-t border-[#E4DFD5]">
+            <h2 className="font-serif text-2xl sm:text-3xl text-[#1C1815] font-normal mb-6">What is included</h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               {property.amenityGroups.map(group => (
-                <div key={group.category} className="p-5 rounded-2xl bg-[#1C1613] border border-[#F5EBE6]/10">
-                  <h4 className="font-mono text-xs uppercase tracking-wider text-[#F5EBE6] pb-3 border-b border-[#F5EBE6]/10 mb-3">
+                <div key={group.category} className="p-5 rounded-xl bg-white border border-[#E4DFD5]">
+                  <h3 className="text-sm font-semibold text-[#1C1815] pb-3 border-b border-[#E4DFD5] mb-3">
                     {group.category}
-                  </h4>
+                  </h3>
                   <ul className="space-y-2">
                     {group.items.map(item => (
-                      <li key={item} className="flex items-start gap-2.5 text-xs text-[#A3968E]">
-                        <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                      <li key={item} className="flex items-start gap-2.5 text-sm text-[#6B6259]">
+                        <Check className="w-4 h-4 text-[#2D5A46] shrink-0 mt-0.5" />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -286,187 +286,158 @@ export const PropertyDetailsPage: React.FC<PropertyDetailsPageProps> = ({ slug: 
             </div>
           </div>
 
-          {/* House Rules & Policies */}
-          <div className="pt-8 border-t border-[#F5EBE6]/10">
-            <span className="text-xs uppercase tracking-[0.2em] font-mono text-[#A3968E] block mb-2">Rules</span>
-            <h2 className="font-serif text-2xl sm:text-3xl text-[#F5EBE6] font-normal mb-4">
-              House rules
-            </h2>
-            <div className="p-6 rounded-2xl bg-[#1C1613] border border-[#F5EBE6]/10 space-y-3">
+          <div className="detail-reveal-block pt-8 border-t border-[#E4DFD5]">
+            <h2 className="font-serif text-2xl sm:text-3xl text-[#1C1815] font-normal mb-4">House rules</h2>
+            <div className="p-6 rounded-xl bg-white border border-[#E4DFD5] space-y-2.5">
               {property.houseRules.map((rule, idx) => (
-                <div key={idx} className="flex items-start gap-3 text-xs text-[#A3968E]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#F5EBE6]/40 mt-1.5 shrink-0"></span>
+                <div key={idx} className="flex items-start gap-3 text-sm text-[#6B6259]">
+                  <span className="text-[#B56A45] font-bold">·</span>
                   <p>{rule}</p>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Neighborhood & Location Guide */}
-          <div className="pt-8 border-t border-[#F5EBE6]/10">
-            <span className="text-xs uppercase tracking-[0.2em] font-mono text-[#A3968E] block mb-2">Neighborhood</span>
-            <h2 className="font-serif text-2xl sm:text-3xl text-[#F5EBE6] font-normal mb-2">
-              The neighborhood: {property.neighborhood.area}
+          <div className="detail-reveal-block pt-8 border-t border-[#E4DFD5]">
+            <h2 className="font-serif text-2xl sm:text-3xl text-[#1C1815] font-normal mb-2">
+              {property.neighborhood.area}
             </h2>
-            <p className="text-xs text-[#A3968E] mb-6">
-              {property.neighborhood.tagline}
-            </p>
+            <p className="text-sm text-[#6B6259] mb-6">{property.neighborhood.tagline}</p>
 
             <div className="space-y-3">
               {property.neighborhood.places.map((place, idx) => (
                 <div
                   key={idx}
-                  className="bg-[#1C1613] border border-[#F5EBE6]/10 hover:border-[#F5EBE6]/25 rounded-2xl p-4 flex items-start justify-between gap-4 transition-all"
+                  className="bg-white border border-[#E4DFD5] rounded-xl p-4 flex items-start justify-between gap-4"
                 >
                   <div className="flex items-start gap-3.5">
-                    <div className="w-9 h-9 rounded-xl bg-[#28201C] border border-[#F5EBE6]/10 flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-lg bg-[#F1EDE5] border border-[#E4DFD5] flex items-center justify-center shrink-0">
                       {getPlaceIcon(place.icon)}
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <h5 className="font-medium text-xs text-[#F5EBE6]">{place.name}</h5>
-                        <span className="text-[9px] uppercase tracking-wider text-[#A3968E] bg-[#28201C] px-2 py-0.5 rounded font-mono">
-                          {place.type}
-                        </span>
+                        <h4 className="font-semibold text-sm text-[#1C1815]">{place.name}</h4>
+                        <span className="text-xs text-[#6B6259]">· {place.type}</span>
                       </div>
-                      <p className="text-xs text-[#A3968E] mt-1 leading-relaxed font-light">
-                        {place.note}
-                      </p>
+                      <p className="text-sm text-[#6B6259] mt-1 leading-relaxed">{place.note}</p>
                     </div>
                   </div>
-                  <span className="text-[10px] font-mono text-emerald-400 bg-[#28201C] px-2.5 py-1 rounded-full whitespace-nowrap">
+                  <span className="text-xs font-medium text-[#2D5A46] whitespace-nowrap shrink-0">
                     {place.time}
                   </span>
                 </div>
               ))}
             </div>
           </div>
-
         </div>
 
-        {/* Right 5-Col: Sticky Reservation Sidebar Widget */}
-        <div className="lg:col-span-5 sticky top-28">
-          <div className="sticky-checkout-sidebar bg-[#1C1613] border border-[#F5EBE6]/20 rounded-3xl p-6 sm:p-8 shadow-2xl transition-shadow duration-300">
-            
-            {/* Price Header */}
-            <div className="flex items-baseline justify-between pb-6 border-b border-[#F5EBE6]/10">
+        {/* Sticky Reservation Sidebar */}
+        <div className="detail-reveal-block lg:col-span-5 sticky top-24">
+          <div className="bg-white border border-[#E4DFD5] rounded-xl p-6 sm:p-8 shadow-sm">
+            <div className="flex items-baseline justify-between pb-5 border-b border-[#E4DFD5]">
               <div>
-                <span className="text-[10px] uppercase tracking-widest text-[#A3968E] font-mono block">Nightly rate</span>
-                <div className="flex items-baseline gap-1.5 mt-0.5">
-                  <span className="font-serif text-3xl sm:text-4xl text-[#F5EBE6] font-normal">
+                <span className="text-xs font-medium text-[#6B6259] block">Nightly rate</span>
+                <div className="flex items-baseline gap-1.5 mt-0.5 tabular-nums">
+                  <span className="font-serif text-3xl text-[#1C1815] font-normal">
                     {formatPrice(property.pricePerNightUSD)}
                   </span>
-                  <span className="text-xs text-[#A3968E] font-mono">/ night</span>
+                  <span className="text-sm text-[#6B6259]">/ night</span>
                 </div>
               </div>
-              <div className="text-right">
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] font-mono">
-                  ● Direct booking rate
-                </span>
-              </div>
+              <span className="text-xs font-medium text-[#2D5A46]">Direct booking</span>
             </div>
 
-            {/* Date & Guest Selectors */}
-            <div className="my-6 space-y-3">
-              {/* Date trigger */}
+            <div className="my-5 space-y-3">
               <div
                 onClick={() => setDatePickerOpen(true)}
-                className="p-3.5 rounded-2xl bg-[#28201C] border border-[#F5EBE6]/10 hover:border-[#F5EBE6]/30 transition-colors cursor-pointer"
+                className="p-3.5 rounded-lg bg-[#FAF8F5] border border-[#E4DFD5] hover:border-[#1C1815] transition-colors cursor-pointer"
               >
-                <div className="flex items-center justify-between text-[10px] uppercase tracking-widest text-[#A3968E] font-mono">
-                  <span>Selected dates</span>
-                  <span>{pricing.nights} Nights</span>
+                <div className="flex items-center justify-between text-xs font-medium text-[#6B6259]">
+                  <span>Dates</span>
+                  <span>{pricing.nights} nights</span>
                 </div>
-                <div className="flex items-center justify-between mt-1 text-xs text-[#F5EBE6] font-medium">
-                  <span>{searchParams.checkIn} — {searchParams.checkOut}</span>
-                  <CalendarIcon className="w-4 h-4 text-[#A3968E]" />
+                <div className="flex items-center justify-between mt-1 text-sm text-[#1C1815] font-medium tabular-nums">
+                  <span>{searchParams.checkIn} to {searchParams.checkOut}</span>
+                  <CalendarIcon className="w-4 h-4 text-[#6B6259]" />
                 </div>
               </div>
 
-              {/* Guests selector */}
-              <div className="p-3.5 rounded-2xl bg-[#28201C] border border-[#F5EBE6]/10 hover:border-[#F5EBE6]/30 transition-colors">
-                <div className="flex items-center justify-between text-[10px] uppercase tracking-widest text-[#A3968E] font-mono mb-1">
-                  <span>Number of guests</span>
+              <div className="p-3.5 rounded-lg bg-[#FAF8F5] border border-[#E4DFD5]">
+                <div className="flex items-center justify-between text-xs font-medium text-[#6B6259] mb-1">
+                  <span>Guests</span>
                   <span>Max {property.maxGuests}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <select
                     value={searchParams.guests}
                     onChange={e => updateSearchParam('guests', Number(e.target.value))}
-                    className="w-full bg-transparent text-xs text-[#F5EBE6] font-medium focus:outline-none cursor-pointer"
+                    className="w-full bg-transparent text-sm text-[#1C1815] font-medium focus:outline-none cursor-pointer"
                   >
                     {Array.from({ length: property.maxGuests }, (_, i) => i + 1).map(n => (
-                      <option key={n} value={n} className="bg-[#1C1613]">
-                        {n} {n === 1 ? 'Guest' : 'Guests'} (Entire private home)
+                      <option key={n} value={n}>
+                        {n} {n === 1 ? 'guest' : 'guests'} (Entire home)
                       </option>
                     ))}
                   </select>
-                  <Users className="w-4 h-4 text-[#A3968E] shrink-0 ml-2" />
+                  <Users className="w-4 h-4 text-[#6B6259] shrink-0 ml-2" />
                 </div>
               </div>
             </div>
 
-            {/* Itemized Pricing Breakdown */}
-            <div className="space-y-2.5 py-5 border-y border-[#F5EBE6]/10 text-xs">
-              <div className="flex items-center justify-between text-[#A3968E]">
-                <span>
-                  {formatPrice(property.pricePerNightUSD)} × {pricing.nights} nights
-                </span>
-                <span className="font-mono text-[#F5EBE6]">{formatPrice(pricing.baseTotal)}</span>
+            <div className="space-y-2.5 py-5 border-y border-[#E4DFD5] text-sm tabular-nums">
+              <div className="flex items-center justify-between text-[#6B6259]">
+                <span>{formatPrice(property.pricePerNightUSD)} × {pricing.nights} nights</span>
+                <span className="text-[#1C1815]">{formatPrice(pricing.baseTotal)}</span>
               </div>
 
-              <div className="flex items-center justify-between text-[#A3968E]">
+              <div className="flex items-center justify-between text-[#6B6259]">
                 <span>Cleaning fee</span>
-                <span className="font-mono text-[#F5EBE6]">{formatPrice(pricing.cleaningFee)}</span>
+                <span className="text-[#1C1815]">{formatPrice(pricing.cleaningFee)}</span>
               </div>
 
-              <div className="flex items-center justify-between text-[#A3968E]">
-                <span>Service and support fee (8%)</span>
-                <span className="font-mono text-[#F5EBE6]">{formatPrice(pricing.serviceFee)}</span>
+              <div className="flex items-center justify-between text-[#6B6259]">
+                <span>Service fee (8%)</span>
+                <span className="text-[#1C1815]">{formatPrice(pricing.serviceFee)}</span>
               </div>
 
-              <div className="flex items-center justify-between text-[#A3968E]">
-                <span>Local taxes and fees</span>
-                <span className="font-mono text-[#F5EBE6]">{formatPrice(pricing.taxes)}</span>
+              <div className="flex items-center justify-between text-[#6B6259]">
+                <span>Taxes and local fees</span>
+                <span className="text-[#1C1815]">{formatPrice(pricing.taxes)}</span>
               </div>
 
-              <div className="pt-3 border-t border-[#F5EBE6]/10 flex items-baseline justify-between text-sm">
-                <span className="font-serif text-[#F5EBE6] font-medium">Total</span>
-                <span className="font-serif text-xl sm:text-2xl text-[#F5EBE6] font-semibold font-mono">
+              <div className="pt-3 border-t border-[#E4DFD5] flex items-baseline justify-between">
+                <span className="font-semibold text-[#1C1815]">Total</span>
+                <span className="text-2xl text-[#1C1815] font-semibold">
                   {formatPrice(pricing.grandTotal)}
                 </span>
               </div>
             </div>
 
-            {/* Primary Action Button: Proceed to Checkout */}
             <button
               type="button"
               onClick={handleProceedToCheckout}
-              className="w-full mt-6 py-3.5 rounded-full bg-[#F5EBE6] hover:bg-white text-[#120E0C] text-xs font-semibold uppercase tracking-wider transition-all shadow-xl active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full mt-6 py-3.5 rounded-lg bg-[#1C1815] hover:bg-[#332C26] text-[#FAF8F5] text-sm font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>Reserve this stay</span>
               <ChevronRight className="w-4 h-4" />
             </button>
 
-            <p className="text-[11px] text-[#A3968E] text-center mt-3 font-light">
-              Free cancellation up to 48 hours before check-in. Instant confirmation.
+            <p className="text-xs text-[#6B6259] text-center mt-3">
+              Free cancellation up to 48 hours before check-in.
             </p>
 
-            {/* Trust Badges */}
-            <div className="mt-6 pt-5 border-t border-[#F5EBE6]/10 grid grid-cols-2 gap-2 text-[10px] font-mono text-[#A3968E]">
+            <div className="mt-5 pt-4 border-t border-[#E4DFD5] grid grid-cols-2 gap-2 text-xs text-[#6B6259]">
               <div className="flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                <ShieldCheck className="w-4 h-4 text-[#2D5A46]" />
                 <span>Inspected in person</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <Wifi className="w-3.5 h-3.5 text-emerald-400" />
+                <Wifi className="w-4 h-4 text-[#2D5A46]" />
                 <span>{property.fiberSpeedMbps} Mbps fiber</span>
               </div>
             </div>
-
           </div>
         </div>
-
       </div>
     </div>
   );

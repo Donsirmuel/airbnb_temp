@@ -9,7 +9,6 @@ import { HomePage } from './pages/HomePage';
 import { ResidencesPage } from './pages/ResidencesPage';
 import { PropertyDetailsPage } from './pages/PropertyDetailsPage';
 import { CheckoutPage } from './pages/CheckoutPage';
-import { ExperiencePage } from './pages/ExperiencePage';
 import { SupportPage } from './pages/SupportPage';
 
 if (typeof window !== 'undefined') {
@@ -20,8 +19,14 @@ const AppRouter: React.FC = () => {
   const { currentRoute } = useBooking();
   const pageContainerRef = useRef<HTMLDivElement>(null);
 
-  // Route Entrance Transition Lifecycle with robust cleanup
+  // Route Entrance Transition Lifecycle with instant top-of-page reset
   useLayoutEffect(() => {
+    if (typeof window !== 'undefined' && currentRoute !== '/experience') {
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+      window.scrollTo(0, 0);
+    }
+
     const container = pageContainerRef.current;
     if (!container) return;
 
@@ -34,25 +39,26 @@ const AppRouter: React.FC = () => {
       { opacity: 0 },
       {
         opacity: 1,
-        duration: 0.4,
+        duration: 0.35,
         ease: 'power2.out',
         clearProps: 'all',
         onComplete: () => {
+          if (currentRoute !== '/experience') {
+            window.scrollTo(0, 0);
+          }
           ScrollTrigger.refresh();
         },
       }
     );
 
     return () => {
-      // Kill active tweens on the container when route switches
       entranceTween.kill();
       gsap.killTweensOf(container);
     };
   }, [currentRoute]);
 
-  // Determine active view based on path
   const renderCurrentPage = () => {
-    if (currentRoute === '/' || currentRoute === '') {
+    if (currentRoute === '/' || currentRoute === '' || currentRoute === '/experience') {
       return <HomePage />;
     }
     if (currentRoute === '/residences') {
@@ -73,9 +79,6 @@ const AppRouter: React.FC = () => {
     if (currentRoute === '/checkout' || currentRoute.startsWith('/checkout/')) {
       return <CheckoutPage />;
     }
-    if (currentRoute === '/experience') {
-      return <ExperiencePage />;
-    }
     if (currentRoute === '/support') {
       return <SupportPage />;
     }
@@ -83,7 +86,7 @@ const AppRouter: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#120E0C] text-[#F5EBE6]">
+    <div className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#1C1815]">
       {/* Editorial Non-Sticky Navbar */}
       <Navbar />
 

@@ -1,5 +1,7 @@
 export type Currency = 'USD' | 'EUR' | 'NGN' | 'GBP';
 
+export type ListingIntent = 'stays' | 'rent';
+
 export interface CurrencyInfo {
   code: Currency;
   symbol: string;
@@ -56,6 +58,30 @@ export interface Property {
   neighborhood: NeighborhoodGuide;
   featured?: boolean;
   tier?: 'Flagship' | 'Heritage' | 'Penthouse' | 'Retreat';
+}
+
+export interface RentalProperty {
+  id: string;
+  slug: string;
+  title: string;
+  city: string;
+  country: string;
+  neighborhoodArea: string;
+  monthlyRentUSD: number;
+  leaseTerms: string;
+  furnishedStatus: 'Furnished' | 'Semi-Furnished' | 'Unfurnished option';
+  availableFrom: string;
+  scaleSqFt: number;
+  bedrooms: number;
+  bathrooms: number;
+  fiberSpeedMbps: number;
+  powerBackup: string;
+  depositTerms: string;
+  utilitiesIncluded: string;
+  heroImage: string;
+  galleryImages: string[];
+  summary: string;
+  highlights: string[];
 }
 
 export interface SearchParams {

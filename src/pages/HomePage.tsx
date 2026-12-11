@@ -1,594 +1,1159 @@
-import React, { useState, useRef } from 'react';
-import { 
-  MagnifyingGlass as Search, CalendarBlank as CalendarIcon, Users, ArrowRight, 
-  WifiHigh as Wifi, MapPin, CaretRight as ChevronRight, CaretLeft as ChevronLeft, ShieldCheck, Key,
-  CaretUp as ChevronUp, CaretDown as ChevronDown 
+import React, { useState, useRef, useMemo, useEffect } from 'react';
+import {
+  MagnifyingGlass as Search,
+  CalendarBlank as CalendarIcon,
+  Users,
+  ArrowRight,
+  CaretRight as ChevronRight,
+  CaretLeft as ChevronLeft,
+  CaretDown as ChevronDown,
+  Buildings,
+  CheckCircle,
 } from '@phosphor-icons/react';
 import { useBooking } from '../context/BookingContext';
 import { PROPERTIES } from '../data/properties';
+import { RENTALS } from '../data/rentals';
 import { DatePickerModal } from '../components/DatePickerModal';
+import { RentalInquiryModal } from '../components/RentalInquiryModal';
 import { CuratedImage } from '../components/CuratedImage';
-import { Property } from '../types';
-import { useScrollAnimation, gsap, ScrollTrigger } from '../hooks/useScrollAnimation';
-import { useEditorialCardReveal } from '../hooks/useEditorialCardReveal';
+import { ListingIntent, Property, RentalProperty } from '../types';
+import { useScrollAnimation, gsap } from '../hooks/useScrollAnimation';
+
+type StandardTab = 'acoustics' | 'connectivity' | 'sleep' | 'climate' | 'culinary';
+
+const INSPECTION_AUDITS: Record<
+  StandardTab,
+  { label: string; title: string; desc: string; checks: string[] }
+> = {
+  acoustics: {
+    label: 'Sound & quiet',
+    title: 'Sound and quietness',
+    desc: "We check every room with the windows open and shut so you aren't kept awake at night or interrupted during calls.",
+    checks: [
+      'Double-glazed windows that latch firmly to block street traffic',
+      'Solid wood bedroom doors with bottom seals',
+      'Quiet air conditioners that do not rattle or hum loudly',
+      'Bedrooms positioned away from lift shafts and shared stairwells',
+    ],
+  },
+  connectivity: {
+    label: 'Fiber & Wi-Fi',
+    title: 'Fiber internet and Wi-Fi',
+    desc: 'Each home has its own dedicated fiber line. We test upload and download speeds and verify Wi-Fi coverage in every room.',
+    checks: [
+      'Tested internet speed that handles multiple simultaneous video calls',
+      'Fast upload speeds for screen sharing and transferring large files',
+      'Wi-Fi routers placed to avoid dead spots in the bedroom and desk area',
+      'Router connected to battery backup in cities with power cuts',
+    ],
+  },
+  sleep: {
+    label: 'Beds & curtains',
+    title: 'Beds and blackout curtains',
+    desc: 'We check mattress support, pillows, and whether curtains actually block morning sunlight.',
+    checks: [
+      'Supportive hybrid or pocket-coil mattresses in every bedroom',
+      'Washed cotton sheets and fresh duvet covers',
+      'Both firm and soft pillows in every bedroom',
+      'Blackout curtains or fitted blinds on bedroom windows',
+    ],
+  },
+  climate: {
+    label: 'Showers & cooling',
+    title: 'Water pressure and air conditioning',
+    desc: 'We run every shower, check hot water recovery, and service air conditioning units before listing.',
+    checks: [
+      'Steady water pressure with reliable hot water',
+      'Separate air conditioning units in each bedroom and living area',
+      'Clean air filters checked before every stay',
+      'Backup water tanks where municipal supply fluctuates',
+    ],
+  },
+  culinary: {
+    label: 'Kitchen & cooking',
+    title: 'Kitchen equipment and coffee',
+    desc: 'Practical cooking tools so you can cook proper meals when staying for days or months.',
+    checks: [
+      'Sharp kitchen knives, cutting boards, and steel or cast-iron pans',
+      'Coffee maker, electric kettle, and mugs',
+      'Full-size refrigerator and freezer',
+      'Dishwasher or drying rack with dish soap and fresh sponges',
+    ],
+  },
+};
 
 export const HomePage: React.FC = () => {
-  const { navigate, searchParams, updateSearchParam, formatPrice, showToast } = useBooking();
+  const { navigate, searchParams, updateSearchParam, formatPrice, showToast, setCatalogIntent, currentRoute } =
+    useBooking();
   const [datePickerOpen, setDatePickerOpen] = useState(false);
-  const [activePhotoIdx, setActivePhotoIdx] = useState<Record<string, number>>({});
+  const [heroIntent, setHeroIntent] = useState<ListingIntent>('stays');
+  const [rentalLeaseLength, setRentalLeaseLength] = useState<string>('12 months');
+  const [rentalBedroomsFilter, setRentalBedroomsFilter] = useState<string>('all');
+  const [selectedRentalCity, setSelectedRentalCity] = useState<string>('all');
+  const [activeRentalDrawer, setActiveRentalDrawer] = useState<RentalProperty | null>(null);
+  const [rentalPhotoIdx, setRentalPhotoIdx] = useState<Record<string, number>>({});
+  const [rentalPage, setRentalPage] = useState<number>(0);
+  const [showAllRentals, setShowAllRentals] = useState<boolean>(false);
+
+  // Featured Stays Interactive Index + Gallery Stage
+  const flagshipStays = useMemo(() => PROPERTIES.slice(0, 4), []);
+  const [selectedStayIdx, setSelectedStayIdx] = useState<number>(0);
+  const [stagePhotoIdx, setStagePhotoIdx] = useState<number>(0);
+
+  // Standards Interactive Tab
+  const [activeStandardTab, setActiveStandardTab] = useState<StandardTab>('acoustics');
+
+  const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
   const homeRef = useRef<HTMLDivElement>(null);
+  const stageCardRef = useRef<HTMLDivElement>(null);
+  const standardsPanelRef = useRef<HTMLDivElement>(null);
+  const rentalsGridRef = useRef<HTMLDivElement>(null);
+  const rentalsSectionFirstRender = useRef<boolean>(true);
 
-  // Top flagship residences
-  const flagshipStays = PROPERTIES.slice(0, 4);
+  const activeStay: Property = flagshipStays[selectedStayIdx] || flagshipStays[0];
+  const activeStayImages = activeStay.galleryImages.length > 0 ? activeStay.galleryImages : [activeStay.heroImage];
+  const currentStageImage = activeStayImages[stagePhotoIdx % activeStayImages.length];
 
-  // Bind reusable intersection-based card reveals with scale and opacity
-  useEditorialCardReveal(homeRef, []);
+  // Auto-scroll to #standards if landing directly on /experience
+  useEffect(() => {
+    if (currentRoute === '/experience') {
+      const timer = setTimeout(() => {
+        document.getElementById('standards')?.scrollIntoView({ behavior: 'smooth' });
+      }, 220);
+      return () => clearTimeout(timer);
+    }
+  }, [currentRoute]);
 
-  // BIND ALL GSAP & SCROLLTRIGGER LIFECYCLES
+  const rentalCities = useMemo(() => {
+    return ['all', ...Array.from(new Set(RENTALS.map(r => r.city)))];
+  }, []);
+
+  const filteredRentals = useMemo(() => {
+    return RENTALS.filter(r => {
+      if (selectedRentalCity !== 'all' && r.city.toLowerCase() !== selectedRentalCity.toLowerCase()) {
+        return false;
+      }
+      if (rentalBedroomsFilter === '1+' && r.bedrooms < 1) return false;
+      if (rentalBedroomsFilter === '2+' && r.bedrooms < 2) return false;
+      if (rentalBedroomsFilter === '3+' && r.bedrooms < 3) return false;
+      return true;
+    });
+  }, [selectedRentalCity, rentalBedroomsFilter]);
+
+  const RENTALS_PER_PAGE = 3;
+  const totalRentalPages = Math.max(1, Math.ceil(filteredRentals.length / RENTALS_PER_PAGE));
+  const safeRentalPage = Math.min(rentalPage, totalRentalPages - 1);
+
+  const displayedRentals = useMemo(() => {
+    if (showAllRentals) return filteredRentals;
+    const start = safeRentalPage * RENTALS_PER_PAGE;
+    return filteredRentals.slice(start, start + RENTALS_PER_PAGE);
+  }, [filteredRentals, showAllRentals, safeRentalPage]);
+
+  useEffect(() => {
+    setRentalPage(0);
+  }, [selectedRentalCity, rentalBedroomsFilter]);
+
+  // Comprehensive Website-Wide Scroll & Hero Animations
   useScrollAnimation(() => {
-    // -------------------------------------------------------------
-    // ACT 1: HERO SCENE PARALLAX & ENTRANCE
-    // -------------------------------------------------------------
-    // Element 1: Hero Text Staggered Line-by-Line Reveal (GSAP fromTo with silky editorial timing)
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion) return;
+
+    // 1. Hero Entrance across Mobile, Tablet, Desktop
     const heroLines = document.querySelectorAll('.hero-title-line');
     const heroSubtext = document.querySelector('.hero-subtext');
     const heroSearchBar = document.querySelector('.hero-search-bar');
+    const heroVisualMobile = document.querySelector('.hero-visual-mobile');
+    const heroVisualTablet = document.querySelector('.hero-visual-tablet');
+    const heroFrameMain = document.querySelector('.hero-frame-main');
+    const heroFrameInset = document.querySelector('.hero-frame-inset');
 
-    const heroTl = gsap.timeline({
-      defaults: { ease: 'power4.out' },
-      delay: 0.12,
-    });
+    const tl = gsap.timeline({ defaults: { ease: 'power3.out' }, delay: 0.05 });
 
     if (heroLines.length > 0) {
-      heroTl.fromTo(
+      tl.fromTo(
         heroLines,
-        {
-          yPercent: 115,
-          opacity: 0,
-          rotateX: 10,
-          transformOrigin: '0% 50% -20',
-        },
-        {
-          yPercent: 0,
-          opacity: 1,
-          rotateX: 0,
-          duration: 1.25,
-          stagger: 0.16,
-          ease: 'power4.out',
-        }
+        { yPercent: 105, opacity: 0 },
+        { yPercent: 0, opacity: 1, duration: 0.85, stagger: 0.1, ease: 'power4.out' }
       );
     }
-
     if (heroSubtext) {
-      heroTl.fromTo(
-        heroSubtext,
-        { y: 28, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.9, ease: 'power3.out' },
-        '-=0.7'
-      );
+      tl.fromTo(heroSubtext, { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, '-=0.5');
     }
-
+    if (heroVisualMobile) {
+      tl.fromTo(heroVisualMobile, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.65 }, '-=0.45');
+    }
+    if (heroVisualTablet) {
+      tl.fromTo(heroVisualTablet, { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, '-=0.45');
+    }
     if (heroSearchBar) {
-      heroTl.fromTo(
-        heroSearchBar,
-        { y: 32, opacity: 0, scale: 0.985 },
-        { y: 0, opacity: 1, scale: 1, duration: 0.95, ease: 'power3.out' },
-        '-=0.6'
+      tl.fromTo(heroSearchBar, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.65 }, '-=0.45');
+    }
+    if (heroFrameMain) {
+      tl.fromTo(heroFrameMain, { opacity: 0, y: 24, scale: 1.03 }, { opacity: 1, y: 0, scale: 1, duration: 0.9 }, 0.12);
+    }
+    if (heroFrameInset) {
+      tl.fromTo(
+        heroFrameInset,
+        { opacity: 0, x: -20, y: 20, scale: 0.96 },
+        { opacity: 1, x: 0, y: 0, scale: 1, duration: 0.85 },
+        0.32
       );
     }
 
-    // Element 2: Background Image Parallax with GSAP ScrollTrigger
-    const heroBg = document.querySelector('.hero-bg-image');
-    const heroSection = document.querySelector('#hero-section');
-    if (heroBg && heroSection) {
-      gsap.fromTo(
-        heroBg,
-        {
-          yPercent: 0,
-          scale: 1,
-        },
-        {
-          yPercent: 28,
-          scale: 1.08,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: heroSection,
-            start: 'top top',
-            end: 'bottom top',
-            scrub: true,
-            invalidateOnRefresh: true,
-          },
-        }
-      );
-    }
+    // 2. Scroll-triggered reveals for every homepage section
+    const sections = document.querySelectorAll('.scroll-section');
+    sections.forEach(section => {
+      const header = section.querySelector('.section-header-reveal');
+      const items = section.querySelectorAll('.section-stagger-item');
 
-    // -------------------------------------------------------------
-    // ACT 3: FULL-BLEED PINNED SCROLLYTELLING CLIP REVEAL
-    // -------------------------------------------------------------
-    const cinematicSection = document.querySelector('#cinematic-experience-section');
-    const maskContainer = document.querySelector('.mask-expand-container');
-    if (cinematicSection && maskContainer) {
-      const cinematicTl = gsap.timeline({
-        scrollTrigger: {
-          trigger: cinematicSection,
-          start: 'top top',
-          end: '+=100%',
-          pin: true,
-          scrub: 0.6,
-          anticipatePin: 1,
-        },
-      });
-
-      // Keyframe 1: Expand frame from rounded box to full-bleed viewport cover
-      cinematicTl.to(
-        maskContainer,
-        {
-          width: '100vw',
-          maxWidth: '100vw',
-          height: '100vh',
-          borderRadius: '0px',
-          ease: 'power2.inOut',
-        },
-        0
-      );
-
-      // Keyframe 2: Subtle architectural depth zoom on the image
-      const cinematicImg = maskContainer.querySelector('img');
-      if (cinematicImg) {
-        cinematicTl.fromTo(
-          cinematicImg,
-          { scale: 1.0 },
-          { scale: 1.08, ease: 'none' },
-          0
+      if (header) {
+        gsap.fromTo(
+          header,
+          { opacity: 0, y: 22 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.7,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: section,
+              start: 'top 84%',
+              once: true,
+            },
+          }
         );
       }
 
-      // Keyframe 3: Staggered entrance of internal floating badges
-      const badges = maskContainer.querySelectorAll('.floating-badge');
-      if (badges.length > 0) {
-        cinematicTl.fromTo(
-          badges,
-          { scale: 0.75, opacity: 0, y: 24 },
-          { scale: 1, opacity: 1, y: 0, stagger: 0.15, ease: 'back.out(1.5)' },
-          0.15
+      if (items.length > 0) {
+        gsap.fromTo(
+          items,
+          { opacity: 0, y: 24 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.65,
+            stagger: 0.08,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: section,
+              start: 'top 80%',
+              once: true,
+            },
+          }
         );
       }
-    }
+    });
   }, []);
+
+  // Animate Featured Stay stage when switching stay or photo
+  useEffect(() => {
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !stageCardRef.current) return;
+    gsap.fromTo(
+      stageCardRef.current,
+      { opacity: 0.65, scale: 0.99 },
+      { opacity: 1, scale: 1, duration: 0.35, ease: 'power2.out', clearProps: 'transform' }
+    );
+  }, [selectedStayIdx, stagePhotoIdx]);
+
+  // Animate Inspection tab content switch
+  useEffect(() => {
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !standardsPanelRef.current) return;
+    gsap.fromTo(
+      standardsPanelRef.current,
+      { opacity: 0, y: 8 },
+      { opacity: 1, y: 0, duration: 0.3, ease: 'power2.out', clearProps: 'transform' }
+    );
+  }, [activeStandardTab]);
+
+  // Subtle card settle when filtering, paging, or expanding rentals
+  useEffect(() => {
+    if (rentalsSectionFirstRender.current) {
+      rentalsSectionFirstRender.current = false;
+      return;
+    }
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !rentalsGridRef.current) return;
+    const cards = rentalsGridRef.current.querySelectorAll('.rental-home-card');
+    if (cards.length > 0) {
+      gsap.fromTo(
+        cards,
+        { opacity: 0, y: 14 },
+        { opacity: 1, y: 0, duration: 0.38, stagger: 0.05, ease: 'power2.out', clearProps: 'transform' }
+      );
+    }
+  }, [selectedRentalCity, rentalBedroomsFilter, safeRentalPage, showAllRentals]);
+
+  const handleSelectStay = (index: number) => {
+    setSelectedStayIdx(index);
+    setStagePhotoIdx(0);
+  };
+
+  const handleHeroSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (heroIntent === 'stays') {
+      setCatalogIntent('stays');
+      showToast({
+        title: 'Searching short stays',
+        message: `Showing homes in ${searchParams.destination === 'all' ? 'all destinations' : searchParams.destination} for ${searchParams.guests} guests.`,
+        type: 'info',
+      });
+      navigate('/residences');
+    } else {
+      const targetCity = searchParams.destination === 'all' ? 'all' : searchParams.destination;
+      setSelectedRentalCity(targetCity);
+      const rentalsEl = document.getElementById('rentals');
+      if (rentalsEl) {
+        rentalsEl.scrollIntoView({ behavior: 'smooth' });
+      }
+      showToast({
+        title: 'Filtered rentals',
+        message: `Showing ${rentalLeaseLength} rental homes${targetCity === 'all' ? ' across all cities' : ` in ${targetCity}`}.`,
+        type: 'info',
+      });
+    }
+  };
+
+  const handleBrowseAllRentals = () => {
+    setCatalogIntent('rent');
+    updateSearchParam('destination', selectedRentalCity);
+    navigate('/residences');
+  };
+
+  const handleBrowseAllStays = () => {
+    setCatalogIntent('stays');
+    navigate('/residences');
+  };
+
+  const handleCycleRentalPhoto = (e: React.MouseEvent, rental: RentalProperty, dir: 1 | -1) => {
+    e.stopPropagation();
+    const total = rental.galleryImages.length;
+    if (total <= 1) return;
+    setRentalPhotoIdx(prev => ({
+      ...prev,
+      [rental.id]: ((prev[rental.id] || 0) + dir + total) % total,
+    }));
+  };
 
   const testimonials = [
     {
-      quote: "Thought Lagos would be noisy — it wasn't. That Ikoyi flat stayed quiet even with the windows shut, took client calls all week without anything bleeding through. Small terrace saved me in the evenings.",
-      author: "Adewale Vance",
-      role: "Product Lead, stayed 11 nights",
-      stay: "The Oakwood Loft · Lagos",
+      quote:
+        'I expected street traffic around Ikoyi to carry inside, but with the doors shut it stayed quiet enough for client calls all week. Having inverter power wired directly to the desk made a real difference.',
+      author: 'Adewale O.',
+      role: '11-night short stay',
+      stay: 'Ikoyi Courtyard Apartment, Lagos',
     },
     {
-      quote: "Expected a tiny mews and got actual space. High ceilings, fireplace that works, and the lane is silent at night. I got more writing done in three days there than the week before.",
-      author: "Eleanor Sterling",
-      role: "Writer, stayed 6 nights",
-      stay: "The Mews Library · London",
+      quote:
+        'Needed a six-month lease in London without going through three different letting agents. We toured the house by live video on Tuesday and had clear deposit and lease paperwork by Thursday.',
+      author: 'Eleanor S.',
+      role: '6-month lease',
+      stay: 'Two-Bedroom House in Kensington, London',
     },
     {
-      quote: "Kyoto place is low and quiet — tatami floors, paper screens, the little bath is deep and smells like hinoki. Walked to Higashiyama every morning, home by 9 and still quiet.",
-      author: "Kenji Takahashi",
-      role: "Creative Director, stayed 8 nights",
-      stay: "The Hinoki Pavilion · Kyoto",
+      quote:
+        'Low tatami rooms, quiet side lane, and a real wooden desk overlooking the garden. Walked around Higashiyama early in the mornings and worked comfortably in the afternoons.',
+      author: 'Kenji T.',
+      role: '8-night short stay',
+      stay: 'Higashiyama Tatami Residence, Kyoto',
     },
   ];
 
   const homeFaqs = [
     {
-      q: "How do you make sure the apartments are actually quiet?",
-      a: "We inspect each home in person before listing it. We check that bedroom windows are double-glazed (two sheets of glass with a sealed air pocket that cuts street noise), interior doors are solid wood with bottom seals, and the bedroom isn't sharing a thin wall with a noisy lift shaft. If an apartment is on a bustling avenue, we mention that directly in the listing.",
+      q: 'What is the difference between Near Home short stays and properties for rent?',
+      a: 'Short stays are booked by the night or week with instant confirmation and keypad entry. Properties for rent are six- to twenty-four-month residential leases in the same neighborhoods, with monthly pricing and a scheduled in-person or video viewing before you sign.',
     },
     {
-      q: "How fast and reliable is the Wi-Fi?",
-      a: "Each home has its own dedicated fiber line (not a shared building connection). We test speeds before you check in so you know it can handle multiple video calls and heavy file uploads. In cities with power cuts like Lagos and Abuja, the router and workspace outlets are wired to an inverter and battery backup so you don't drop off meetings when the power grid goes down.",
+      q: 'How do you check that bedrooms are actually quiet?',
+      a: 'Our local team visits every apartment and house before listing it. We close the windows and test street noise, check door seals, listen to the air conditioning, and note whether bedrooms face busy roads or lift shafts.',
     },
     {
-      q: "Can I book for a few weeks or a few months?",
-      a: "Yes. Every home is fully set up for daily living, including a kitchen with cookware, laundry in the unit, and weekly linen changes. Stays of two weeks or longer qualify for a discounted extended-stay rate.",
+      q: 'What happens to internet and electricity in cities with grid cuts?',
+      a: 'Every home has its own dedicated fiber line instead of shared building Wi-Fi. In Lagos, Abuja, and Cape Town, the router and main workspace outlets connect to automatic solar and inverter backup so calls keep running if power drops.',
     },
     {
-      q: "How do check-in and arrival work?",
-      a: "Most homes use keyless keypad locks. We send your door code and detailed directions 24 hours before you arrive, so you can let yourself in anytime after 3:00 PM without waiting for someone to meet you with keys. If you need anything during your stay, you can text our local team directly on WhatsApp.",
+      q: 'How do rental viewings and security deposits work?',
+      a: 'Select any rental property to book an in-person tour or a live video walkthrough. Security deposits are stated on the listing upfront, usually equal to one month of rent, with no hidden agency markups.',
     },
   ];
 
-  const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    showToast({
-      title: 'Searching Residences',
-      message: `Filtering curated stays for ${searchParams.destination === 'all' ? 'all destinations' : searchParams.destination} (${searchParams.guests} guests).`,
-      type: 'info',
-    });
-    navigate('/residences');
-  };
-
-  const handleNextPhoto = (e: React.MouseEvent, prop: Property) => {
-    e.stopPropagation();
-    const images = prop.galleryImages.length > 0 ? prop.galleryImages : [prop.heroImage];
-    setActivePhotoIdx(prev => ({
-      ...prev,
-      [prop.id]: ((prev[prop.id] || 0) + 1) % images.length,
-    }));
-  };
-
-  const handlePrevPhoto = (e: React.MouseEvent, prop: Property) => {
-    e.stopPropagation();
-    const images = prop.galleryImages.length > 0 ? prop.galleryImages : [prop.heroImage];
-    setActivePhotoIdx(prev => ({
-      ...prev,
-      [prop.id]: ((prev[prop.id] || 0) - 1 + images.length) % images.length,
-    }));
-  };
+  const activeAudit = INSPECTION_AUDITS[activeStandardTab];
 
   return (
-    <div ref={homeRef} className="w-full">
-      {/* Date Picker Modal */}
+    <div ref={homeRef} className="w-full bg-[#FAF8F5] text-[#1C1815]">
       <DatePickerModal isOpen={datePickerOpen} onClose={() => setDatePickerOpen(false)} />
+      <RentalInquiryModal rental={activeRentalDrawer} onClose={() => setActiveRentalDrawer(null)} />
 
-      {/* ============================================================ */}
-      {/* ACT 1: HERO SCENE WITH EXACT REQUIRED EDITORIAL COPY         */}
-      {/* ============================================================ */}
-      <section 
-        id="hero-section" 
-        className="relative min-h-screen flex flex-col justify-between pt-24 pb-20 sm:pb-28 px-6 sm:px-12 lg:px-20 overflow-hidden"
+      {/* ================================================================== */}
+      {/* HERO: RESPONSIVE MOBILE, TABLET & DESKTOP COMPOSITION              */}
+      {/* ================================================================== */}
+      <section
+        id="hero-section"
+        className="w-full max-w-7xl mx-auto px-5 sm:px-10 lg:px-20 pt-8 sm:pt-12 lg:pt-16 pb-14 sm:pb-20 lg:pb-24"
       >
-        {/* Parallax Background Canvas */}
-        <div className="absolute inset-0 -top-24 -bottom-24 z-0 overflow-hidden pointer-events-none">
-          <div className="hero-bg-image w-full h-[130%] -top-[15%] relative will-change-transform">
-            <CuratedImage
-              src="/hero-image.avif"
-              alt="Warm Architectural Living Room"
-              containerClassName="w-full h-full"
-              className="filter brightness-[0.45] contrast-[1.05]"
-              priority={true}
-            />
-          </div>
-          <div className="absolute inset-0 bg-gradient-to-t from-[#120E0C] via-[#120E0C]/35 to-[#120E0C]/40"></div>
-        </div>
-
-        {/* Hero Title Lines with generous vertical rhythm and no forced overlaps */}
-        <div className="relative z-10 max-w-4xl mt-16 sm:mt-24 flex flex-col gap-y-6 sm:gap-y-8">
-          <h1 className="font-serif text-5xl sm:text-7xl lg:text-8xl font-normal text-[#F5EBE6] tracking-tight leading-[1.04]">
-            <span className="block overflow-hidden py-0.5">
-              <span className="hero-title-line block will-change-transform">
-                The warmth
-              </span>
-            </span>
-            <span className="block overflow-hidden py-0.5">
-              <span className="hero-title-line block will-change-transform">
-                of home,
-              </span>
-            </span>
-            <span className="block overflow-hidden py-0.5">
-              <span className="hero-title-line block font-serif italic font-light text-[#F5EBE6]/95 will-change-transform">
-                anywhere in the world.
-              </span>
-            </span>
-          </h1>
-
-          <p className="hero-subtext text-base sm:text-lg text-[#D6CBC5] max-w-xl font-light leading-relaxed">
-            Furnished apartments across ten cities, set up with proper desks, tested fiber internet, and quiet bedrooms.
-          </p>
-        </div>
-
-        {/* Clean, Non-AI Search Bar */}
-        <div className="hero-search-bar relative z-10 w-full max-w-4xl mt-12 sm:mt-16">
-          <form
-            onSubmit={handleSearchSubmit}
-            className="bg-[#1C1613] border border-[#F5EBE6]/15 rounded-2xl p-3 grid grid-cols-1 md:grid-cols-4 gap-3 items-center shadow-2xl"
-          >
-            {/* Destination */}
-            <div className="px-4 py-2 border-b md:border-b-0 md:border-r border-[#F5EBE6]/10">
-              <label className="text-[10px] uppercase tracking-widest text-[#A3968E] font-mono block">Destination</label>
-              <select
-                value={searchParams.destination}
-                onChange={e => updateSearchParam('destination', e.target.value)}
-                className="w-full bg-transparent text-xs text-[#F5EBE6] font-medium focus:outline-none mt-1 cursor-pointer"
-              >
-                <option value="all" className="bg-[#1C1613] text-[#F5EBE6]">All Destinations</option>
-                <option value="Lagos" className="bg-[#1C1613] text-[#F5EBE6]">Lagos, Nigeria</option>
-                <option value="Abuja" className="bg-[#1C1613] text-[#F5EBE6]">Abuja, Nigeria</option>
-                <option value="London" className="bg-[#1C1613] text-[#F5EBE6]">London, United Kingdom</option>
-                <option value="New York" className="bg-[#1C1613] text-[#F5EBE6]">New York, United States</option>
-                <option value="Cape Town" className="bg-[#1C1613] text-[#F5EBE6]">Cape Town, South Africa</option>
-                <option value="Kyoto" className="bg-[#1C1613] text-[#F5EBE6]">Kyoto, Japan</option>
-                <option value="Dubai" className="bg-[#1C1613] text-[#F5EBE6]">Dubai, UAE</option>
-                <option value="Cairo" className="bg-[#1C1613] text-[#F5EBE6]">Cairo, Egypt</option>
-              </select>
-            </div>
-
-            {/* Check-In / Check-Out */}
-            <div
-              onClick={() => setDatePickerOpen(true)}
-              className="px-4 py-2 border-b md:border-b-0 md:border-r border-[#F5EBE6]/10 cursor-pointer"
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-y-6 sm:gap-y-8 lg:gap-x-14 lg:gap-y-7 items-start lg:items-center">
+          {/* 1. Headline + Intro */}
+          <div className="lg:col-span-6 lg:col-start-1 lg:row-start-1 lg:self-end flex flex-col gap-y-4">
+            <h1
+              className="font-serif text-[#1C1815] font-normal tracking-tight leading-[1.06]"
+              style={{ fontSize: 'clamp(2.15rem, 4.1vw, 3.85rem)', textWrap: 'balance' } as React.CSSProperties}
             >
-              <label className="text-[10px] uppercase tracking-widest text-[#A3968E] font-mono block">Dates</label>
-              <div className="flex items-center justify-between mt-1 text-xs text-[#F5EBE6] font-medium">
-                <span className="truncate font-mono">{searchParams.checkIn} — {searchParams.checkOut}</span>
-                <CalendarIcon className="w-3.5 h-3.5 text-[#A3968E] shrink-0 ml-1" />
+              <span className="block overflow-hidden py-0.5">
+                <span className="hero-title-line block">Furnished homes for</span>
+              </span>
+              <span className="block overflow-hidden py-0.5">
+                <span className="hero-title-line block">short trips and full leases.</span>
+              </span>
+            </h1>
+
+            <p className="hero-subtext text-sm sm:text-base text-[#6B6259] max-w-lg leading-relaxed">
+              Apartments and townhouses across ten cities, checked in person for quiet bedrooms, tested fiber internet, and steady power.
+            </p>
+          </div>
+
+          {/* 2. Responsive Photo Showcase */}
+          <div className="lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:row-span-2">
+            {/* Mobile (< 640px) */}
+            <div className="sm:hidden hero-visual-mobile relative pb-6 pr-3">
+              <div className="rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-1.5 shadow-xs">
+                <CuratedImage
+                  src="/hero-image.avif"
+                  alt="Furnished living room in a Near Home apartment"
+                  aspectRatio="16/10"
+                  className="rounded-lg"
+                  priority={true}
+                />
+              </div>
+              <div className="absolute bottom-0 right-0 w-32 h-24 rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-1 shadow-md">
+                <CuratedImage
+                  src="/london/london2.jfif"
+                  alt="Quiet Kensington townhouse seating room"
+                  containerClassName="w-full h-full rounded-lg"
+                  priority={true}
+                />
               </div>
             </div>
 
-            {/* Guests */}
-            <div className="px-4 py-2 border-b md:border-b-0 md:border-r border-[#F5EBE6]/10">
-              <label className="text-[10px] uppercase tracking-widest text-[#A3968E] font-mono block">Guests</label>
-              <div className="flex items-center justify-between mt-1">
-                <select
-                  value={searchParams.guests}
-                  onChange={e => updateSearchParam('guests', Number(e.target.value))}
-                  className="w-full bg-transparent text-xs text-[#F5EBE6] font-medium focus:outline-none cursor-pointer"
-                >
-                  <option value={1} className="bg-[#1C1613] text-[#F5EBE6]">1 Guest</option>
-                  <option value={2} className="bg-[#1C1613] text-[#F5EBE6]">2 Guests</option>
-                  <option value={3} className="bg-[#1C1613] text-[#F5EBE6]">3 Guests</option>
-                  <option value={4} className="bg-[#1C1613] text-[#F5EBE6]">4 Guests</option>
-                  <option value={6} className="bg-[#1C1613] text-[#F5EBE6]">6 Guests</option>
-                </select>
-                <Users className="w-3.5 h-3.5 text-[#A3968E] shrink-0 ml-1" />
+            {/* Tablet (640px - 1023px) */}
+            <div className="hidden sm:grid lg:hidden hero-visual-tablet grid-cols-12 gap-4 h-[300px] md:h-[340px]">
+              <div className="col-span-8 rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-1.5 shadow-xs h-full">
+                <CuratedImage
+                  src="/hero-image.avif"
+                  alt="Furnished living room in a Near Home apartment"
+                  containerClassName="w-full h-full rounded-lg"
+                  priority={true}
+                />
+              </div>
+              <div className="col-span-4 rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-1.5 shadow-xs h-full">
+                <CuratedImage
+                  src="/london/london2.jfif"
+                  alt="Quiet Kensington townhouse seating room"
+                  containerClassName="w-full h-full rounded-lg"
+                  priority={true}
+                />
               </div>
             </div>
 
-            {/* Submit CTA */}
-            <button
-              type="submit"
-              className="w-full h-full min-h-[46px] bg-[#F5EBE6] hover:bg-white text-[#120E0C] font-semibold text-xs tracking-wider uppercase rounded-xl flex items-center justify-center gap-2 transition-all cursor-pointer"
-            >
-              <Search className="w-4 h-4" />
-              <span>Search homes</span>
-            </button>
-          </form>
-        </div>
-      </section>
+            {/* Desktop (1024px+) */}
+            <div className="hidden lg:block relative h-[490px] w-full">
+              <div className="hero-frame-main absolute top-0 left-6 right-16 bottom-12 rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-2 shadow-sm will-change-transform">
+                <CuratedImage
+                  src="/hero-image.avif"
+                  alt="Furnished living room in a Near Home apartment"
+                  containerClassName="w-full h-full rounded-lg"
+                  priority={true}
+                />
+              </div>
 
-      {/* ============================================================ */}
-      {/* ACT 2: ASYMMETRICAL CARD SCALE-UP & REVEAL                  */}
-      {/* ============================================================ */}
-      <section className="py-28 sm:py-36 px-6 sm:px-12 lg:px-20 max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 sm:mb-20 gap-6 border-b border-[#F5EBE6]/10 pb-8">
-          <div>
-            <span className="text-xs uppercase tracking-[0.2em] font-mono text-[#A3968E] block mb-2">Featured stays</span>
-            <h2 className="font-serif text-3xl sm:text-5xl text-[#F5EBE6] font-normal">Homes ready for your next trip</h2>
+              <div className="hero-frame-inset absolute bottom-0 right-0 w-72 h-48 rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-1.5 shadow-lg z-10 will-change-transform">
+                <CuratedImage
+                  src="/london/london2.jfif"
+                  alt="Quiet Kensington townhouse seating room"
+                  containerClassName="w-full h-full rounded-lg"
+                  priority={true}
+                />
+              </div>
+            </div>
           </div>
-          <button
-            onClick={() => navigate('/residences')}
-            className="inline-flex items-center gap-2 text-xs uppercase tracking-widest text-[#F5EBE6] hover:text-white transition-colors group cursor-pointer"
-          >
-            <span>See all homes</span>
-            <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
-          </button>
-        </div>
 
-        {/* 2-Column Asymmetrical Grid with .editorial-card triggers */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-          {flagshipStays.map((stay, idx) => {
-            const isOffset = idx % 2 === 1;
-            const images = stay.galleryImages.length > 0 ? stay.galleryImages : [stay.heroImage];
-            const currentPhotoIdx = activePhotoIdx[stay.id] || 0;
-            const activePhoto = images[currentPhotoIdx];
-
-            return (
-              <div
-                key={stay.id}
-                onClick={() => navigate(`/residences/${stay.slug}`)}
-                className={`editorial-card group cursor-pointer rounded-3xl bg-[#1C1613] border border-[#F5EBE6]/10 hover:border-[#F5EBE6]/30 overflow-hidden flex flex-col justify-between transition-transform duration-500 ease-out hover:scale-[1.02] hover:shadow-2xl ${
-                  isOffset ? 'lg:translate-y-8' : ''
+          {/* 3. Dual-Intent Search Module */}
+          <div className="lg:col-span-6 lg:col-start-1 lg:row-start-2 lg:self-start hero-search-bar w-full">
+            <div className="inline-flex items-center p-1 rounded-lg bg-[#F1EDE5] border border-[#E4DFD5] mb-3">
+              <button
+                type="button"
+                onClick={() => setHeroIntent('stays')}
+                className={`px-4 py-2 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  heroIntent === 'stays'
+                    ? 'bg-white text-[#1C1815] shadow-xs'
+                    : 'text-[#6B6259] hover:text-[#1C1815]'
                 }`}
               >
-                {/* Photo Stage with Hairline Border Separation */}
-                <div className="relative h-80 sm:h-96 w-full overflow-hidden bg-black border-b border-[#F5EBE6]/10">
-                  <CuratedImage
-                    src={activePhoto}
-                    alt={stay.title}
-                    className="group-hover:scale-105 transition-transform duration-700 ease-out"
-                    containerClassName="w-full h-full"
-                    priority={idx < 2}
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#1C1613] via-transparent to-transparent opacity-80 pointer-events-none"></div>
-
-                  {/* Carousel Controls */}
-                  {images.length > 1 && (
-                    <div className="absolute inset-y-0 left-0 right-0 flex items-center justify-between px-3 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button
-                        type="button"
-                        onClick={e => handlePrevPhoto(e, stay)}
-                        className="w-8 h-8 rounded-full bg-black/70 backdrop-blur-md border border-white/20 flex items-center justify-center text-white hover:bg-white hover:text-black transition-all cursor-pointer"
-                        aria-label="Previous photo"
-                      >
-                        <ChevronLeft className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={e => handleNextPhoto(e, stay)}
-                        className="w-8 h-8 rounded-full bg-black/70 backdrop-blur-md border border-white/20 flex items-center justify-center text-white hover:bg-white hover:text-black transition-all cursor-pointer"
-                        aria-label="Next photo"
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Location Tag */}
-                  <div className="absolute top-4 left-4 flex items-center gap-2 pointer-events-none">
-                    <div className="px-3 py-1 rounded-full bg-[#120E0C]/80 backdrop-blur-md border border-[#F5EBE6]/15 text-[11px] font-mono text-[#F5EBE6] flex items-center gap-1.5">
-                      <MapPin className="w-3 h-3 text-[#A3968E]" />
-                      <span>{stay.city}, {stay.country}</span>
-                    </div>
-                  </div>
-
-                  {/* Refined Nightly Rate Badge */}
-                  <div className="absolute bottom-4 right-4 px-3.5 py-1.5 rounded-full bg-[#120E0C]/95 backdrop-blur-md border border-[#F5EBE6]/20 shadow-lg text-xs font-semibold text-[#F5EBE6] pointer-events-none">
-                    <span>{formatPrice(stay.pricePerNightUSD)}</span>
-                    <span className="font-normal text-[10px] text-[#A3968E] ml-1">/ night</span>
-                  </div>
-                </div>
-
-                {/* Details */}
-                <div className="p-6 sm:p-8 flex flex-col justify-between flex-1">
-                  <div>
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="text-[10px] uppercase tracking-widest text-[#A3968E] font-mono">
-                        {stay.neighborhoodArea}
-                      </span>
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#28201C] border border-emerald-500/20 text-[10px] font-mono text-emerald-400 flex items-center gap-1">
-                        <Wifi className="w-3 h-3" />
-                        {stay.fiberSpeedMbps}Mbps Fiber
-                      </span>
-                    </div>
-
-                    <h3 className="font-serif text-2xl sm:text-3xl text-[#F5EBE6] group-hover:text-white transition-colors">
-                      {stay.title}
-                    </h3>
-
-                    <p className="text-xs text-[#A3968E] mt-3 line-clamp-2 leading-relaxed font-light">
-                      {stay.desc}
-                    </p>
-                  </div>
-
-                  {/* Specs Pill Container with Clear Hairline Borders */}
-                  <div className="mt-8 pt-5 border-t border-[#F5EBE6]/10 flex flex-wrap items-center justify-between gap-3 text-xs text-[#A3968E]">
-                    <div className="flex items-center gap-2 text-[11px] font-mono text-[#D6CBC5]">
-                      <span className="px-2.5 py-1 rounded-full bg-[#28201C] border border-[#F5EBE6]/10">
-                        {stay.scaleSqFt} sq ft
-                      </span>
-                      <span className="px-2.5 py-1 rounded-full bg-[#28201C] border border-[#F5EBE6]/10">
-                        {stay.bedrooms} {stay.bedrooms === 1 ? 'Bed' : 'Beds'}
-                      </span>
-                      <span className="hidden sm:inline-block px-2.5 py-1 rounded-full bg-[#28201C] border border-[#F5EBE6]/10">
-                        Max {stay.maxGuests} Guests
-                      </span>
-                    </div>
-
-                    <span className="text-[#F5EBE6] font-medium flex items-center gap-1 group-hover:translate-x-1.5 transition-transform text-xs">
-                      View home →
-                    </span>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* ============================================================ */}
-      {/* ACT 3: FULL-BLEED PINNED SCROLLYTELLING CLIP REVEAL          */}
-      {/* ============================================================ */}
-      <section 
-        id="cinematic-experience-section" 
-        className="relative w-full min-h-screen py-24 sm:py-32 bg-[#0D0A09] flex items-center justify-center overflow-hidden"
-      >
-        <div 
-          id="cinematic-pin-stage" 
-          className="w-full h-full flex items-center justify-center overflow-hidden relative"
-        >
-          {/* Target Frame: .mask-expand-container */}
-          <div 
-            className="mask-expand-container relative overflow-hidden bg-black shadow-2xl flex flex-col justify-between items-center p-8 sm:p-14 lg:p-16 min-h-[580px] sm:min-h-[660px]"
-            style={{ width: '86vw', maxWidth: '1240px', height: '78vh', borderRadius: '40px' }}
-          >
-            {/* Cinematic Full-Bleed Background Image */}
-            <CuratedImage
-              src="/brisbane/brisbane6.jfif"
-              alt="Cinematic Living Sanctuary"
-              containerClassName="w-full h-full absolute inset-0"
-              className="filter brightness-[0.72] contrast-[1.08]"
-              priority={false}
-            />
-
-            {/* Architectural Vignette Gradient Overlay */}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0D0A09]/95 via-[#0D0A09]/45 to-[#0D0A09]/75 pointer-events-none"></div>
-
-            {/* Central Typography Header */}
-            <div className="relative z-10 text-center px-4 max-w-3xl my-auto flex flex-col items-center gap-y-4 sm:gap-y-6">
-              <h2 className="font-serif text-3xl sm:text-5xl lg:text-6xl text-[#F5EBE6] font-normal leading-[1.12]">
-                Homes where you can actually get work done.
-              </h2>
-              <p className="text-sm sm:text-base text-[#D6CBC5] max-w-xl mx-auto font-light leading-relaxed">
-                Double-glazed windows to keep street noise out, an office chair you can sit in all afternoon, and reliable Wi-Fi that won't drop during a meeting.
-              </p>
+                Short stays
+              </button>
+              <button
+                type="button"
+                onClick={() => setHeroIntent('rent')}
+                className={`px-4 py-2 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  heroIntent === 'rent'
+                    ? 'bg-white text-[#1C1815] shadow-xs'
+                    : 'text-[#6B6259] hover:text-[#1C1815]'
+                }`}
+              >
+                Properties for rent
+              </button>
             </div>
+
+            <form
+              onSubmit={handleHeroSearchSubmit}
+              className="bg-white border border-[#E4DFD5] rounded-xl p-3 sm:p-2.5 grid grid-cols-2 sm:grid-cols-12 gap-2.5 sm:gap-2 items-center shadow-sm"
+            >
+              <div className="col-span-2 sm:col-span-4 px-3 py-2 border-b sm:border-b-0 sm:border-r border-[#E4DFD5]">
+                <label className="text-xs font-medium text-[#6B6259] block">
+                  {heroIntent === 'stays' ? 'Destination' : 'City'}
+                </label>
+                <select
+                  value={searchParams.destination}
+                  onChange={e => updateSearchParam('destination', e.target.value)}
+                  className="w-full bg-transparent text-sm text-[#1C1815] font-medium focus:outline-none mt-0.5 cursor-pointer"
+                >
+                  <option value="all">All 10 cities</option>
+                  <option value="Lagos">Lagos</option>
+                  <option value="Abuja">Abuja</option>
+                  <option value="London">London</option>
+                  <option value="New York">New York</option>
+                  <option value="Cape Town">Cape Town</option>
+                  <option value="Dubai">Dubai</option>
+                  <option value="Kyoto">Kyoto</option>
+                  <option value="Cairo">Cairo</option>
+                  <option value="Brisbane">Brisbane</option>
+                  <option value="Highlands">Highlands</option>
+                </select>
+              </div>
+
+              {heroIntent === 'stays' ? (
+                <div
+                  onClick={() => setDatePickerOpen(true)}
+                  className="col-span-1 sm:col-span-4 px-3 py-2 border-r border-[#E4DFD5] cursor-pointer hover:bg-[#FAF8F5] rounded-lg transition-colors"
+                >
+                  <label className="text-xs font-medium text-[#6B6259] block">Dates</label>
+                  <div className="flex items-center justify-between mt-0.5 text-sm text-[#1C1815] font-medium tabular-nums">
+                    <span className="truncate">
+                      {searchParams.checkIn} to {searchParams.checkOut}
+                    </span>
+                    <CalendarIcon className="w-4 h-4 text-[#6B6259] shrink-0 ml-1" />
+                  </div>
+                </div>
+              ) : (
+                <div className="col-span-1 sm:col-span-4 px-3 py-2 border-r border-[#E4DFD5]">
+                  <label className="text-xs font-medium text-[#6B6259] block">Lease length</label>
+                  <select
+                    value={rentalLeaseLength}
+                    onChange={e => setRentalLeaseLength(e.target.value)}
+                    className="w-full bg-transparent text-sm text-[#1C1815] font-medium focus:outline-none mt-0.5 cursor-pointer"
+                  >
+                    <option value="6 months">6 months</option>
+                    <option value="12 months">12 months</option>
+                    <option value="24 months">24 months</option>
+                  </select>
+                </div>
+              )}
+
+              {heroIntent === 'stays' ? (
+                <div className="col-span-1 sm:col-span-2 px-3 py-2">
+                  <label className="text-xs font-medium text-[#6B6259] block">Guests</label>
+                  <div className="flex items-center justify-between mt-0.5">
+                    <select
+                      value={searchParams.guests}
+                      onChange={e => updateSearchParam('guests', Number(e.target.value))}
+                      className="w-full bg-transparent text-sm text-[#1C1815] font-medium focus:outline-none cursor-pointer"
+                    >
+                      <option value={1}>1 guest</option>
+                      <option value={2}>2 guests</option>
+                      <option value={3}>3 guests</option>
+                      <option value={4}>4 guests</option>
+                      <option value={6}>6 guests</option>
+                    </select>
+                    <Users className="w-4 h-4 text-[#6B6259] shrink-0 ml-1 hidden sm:block" />
+                  </div>
+                </div>
+              ) : (
+                <div className="col-span-1 sm:col-span-2 px-3 py-2">
+                  <label className="text-xs font-medium text-[#6B6259] block">Bedrooms</label>
+                  <select
+                    value={rentalBedroomsFilter}
+                    onChange={e => setRentalBedroomsFilter(e.target.value)}
+                    className="w-full bg-transparent text-sm text-[#1C1815] font-medium focus:outline-none mt-0.5 cursor-pointer"
+                  >
+                    <option value="all">Any</option>
+                    <option value="1+">1+ bed</option>
+                    <option value="2+">2+ beds</option>
+                    <option value="3+">3+ beds</option>
+                  </select>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                className="col-span-2 sm:col-span-2 w-full h-full min-h-[46px] bg-[#1C1815] hover:bg-[#332C26] text-[#FAF8F5] font-medium text-sm px-4 rounded-lg flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Search className="w-4 h-4 shrink-0" />
+                <span>{heroIntent === 'stays' ? 'Search' : 'Find'}</span>
+              </button>
+            </form>
           </div>
         </div>
       </section>
 
-      {/* ============================================================ */}
-      {/* GUEST NOTES SECTION                                         */}
-      {/* ============================================================ */}
-      <section id="reviews" className="py-28 sm:py-36 px-6 sm:px-12 lg:px-20 max-w-7xl mx-auto border-t border-[#F5EBE6]/10">
-        <div className="text-center max-w-2xl mx-auto mb-16 sm:mb-20 flex flex-col items-center gap-y-3.5">
-          <span className="text-xs uppercase tracking-[0.2em] font-mono text-[#A3968E] block">Guest notes</span>
-          <h2 className="font-serif text-3xl sm:text-5xl text-[#F5EBE6] font-normal leading-tight">What guests say about staying here</h2>
-          <p className="text-sm text-[#A3968E] max-w-md font-light leading-relaxed">
-            Direct feedback from guests who worked, rested, or lived in our homes for a week or a month.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {testimonials.map((t, idx) => (
-            <div
-              key={idx}
-              className="bg-[#1C1613] border border-[#F5EBE6]/10 rounded-3xl p-6 sm:p-8 flex flex-col justify-between hover:border-[#F5EBE6]/25 transition-all"
-            >
-              <p className="text-xs sm:text-sm text-[#F5EBE6]/90 leading-relaxed font-light italic">
-                "{t.quote}"
+      {/* ================================================================== */}
+      {/* FEATURED SHORT STAYS: CRISP WHITE GALLERY BAND                     */}
+      {/* ================================================================== */}
+      <section className="scroll-section w-full bg-white border-t border-[#E4DFD5] py-16 sm:py-24 px-5 sm:px-10 lg:px-20">
+        <div className="max-w-7xl mx-auto">
+          <div className="section-header-reveal flex flex-col sm:flex-row sm:items-end justify-between mb-10 sm:mb-12 gap-4">
+            <div>
+              <h2 className="font-serif text-3xl sm:text-4xl text-[#1C1815] font-normal tracking-tight">
+                Featured short stays
+              </h2>
+              <p className="text-sm sm:text-base text-[#6B6259] mt-2">
+                Select a home on the left to view photos and details before booking.
               </p>
-
-              <div className="mt-8 pt-6 border-t border-[#F5EBE6]/10">
-                <h5 className="text-xs font-medium text-[#F5EBE6]">{t.author}</h5>
-                <p className="text-[11px] text-[#A3968E] mt-0.5">{t.role}</p>
-                <span className="inline-block mt-2 text-[10px] font-mono uppercase tracking-wider text-emerald-400">
-                  {t.stay}
-                </span>
-              </div>
             </div>
-          ))}
-        </div>
-      </section>
+            <button
+              type="button"
+              onClick={handleBrowseAllStays}
+              className="inline-flex items-center gap-2 text-sm font-medium text-[#1C1815] hover:text-[#B56A45] transition-colors group cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <span>See all 10 short-stay homes</span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </button>
+          </div>
 
-      {/* ============================================================ */}
-      {/* FREQUENTLY ASKED QUESTIONS ACCORDION                         */}
-      {/* ============================================================ */}
-      <section id="faq" className="py-28 sm:py-36 px-6 sm:px-12 lg:px-20 max-w-5xl mx-auto border-t border-[#F5EBE6]/10">
-        <div className="text-center max-w-2xl mx-auto mb-14 sm:mb-16 flex flex-col items-center gap-y-3.5">
-          <span className="text-xs uppercase tracking-[0.2em] font-mono text-[#A3968E] block">Common questions</span>
-          <h2 className="font-serif text-3xl sm:text-5xl text-[#F5EBE6] font-normal leading-tight">Frequently asked questions</h2>
-          <p className="text-sm text-[#A3968E] max-w-md font-light leading-relaxed">
-            Straightforward details on noise levels, internet speeds, arrival, and extended stays.
-          </p>
-        </div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+            {/* Left 5 Cols: Clean Directory Rows */}
+            <div className="lg:col-span-5 border-t border-[#E4DFD5]">
+              {flagshipStays.map((stay, idx) => {
+                const isSelected = idx === selectedStayIdx;
+                return (
+                  <button
+                    key={stay.id}
+                    type="button"
+                    onClick={() => handleSelectStay(idx)}
+                    onMouseEnter={() => handleSelectStay(idx)}
+                    className={`section-stagger-item w-full text-left py-5 px-4 border-b border-[#E4DFD5] transition-colors duration-200 cursor-pointer flex items-center justify-between gap-4 ${
+                      isSelected
+                        ? 'bg-[#FAF8F5] border-l-2 border-l-[#B56A45]'
+                        : 'bg-transparent hover:bg-[#FAF8F5]/60'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="text-base font-medium text-[#1C1815] truncate">
+                        {stay.title}
+                      </div>
+                      <div className="text-sm text-[#6B6259] mt-0.5 truncate">
+                        {stay.neighborhoodArea}, {stay.country}
+                      </div>
+                    </div>
 
-        <div className="w-full flex flex-col gap-y-4">
-          {homeFaqs.map((faq, idx) => {
-            const isOpen = expandedFaq === idx;
-            return (
-              <div
-                key={idx}
-                className="w-full rounded-2xl bg-[#1C1613] border border-[#F5EBE6]/10 hover:border-[#F5EBE6]/20 overflow-hidden transition-all duration-300"
-              >
-                <button
-                  type="button"
-                  onClick={() => setExpandedFaq(isOpen ? null : idx)}
-                  className="w-full p-5 sm:p-6 text-left flex items-center justify-between gap-4 text-sm sm:text-base font-medium text-[#F5EBE6] hover:text-white transition-colors cursor-pointer"
-                >
-                  <span className="leading-snug font-serif pr-2">{faq.q}</span>
-                  <span className="p-1.5 rounded-full bg-[#28201C] text-[#A3968E] shrink-0 border border-[#F5EBE6]/5">
-                    {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                  </span>
-                </button>
+                    <div className="text-right shrink-0 tabular-nums">
+                      <span className="text-base font-medium text-[#1C1815]">
+                        {formatPrice(stay.pricePerNightUSD)}
+                      </span>
+                      <span className="text-xs text-[#6B6259] block">per night</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
 
-                {isOpen && (
-                  <div className="px-5 sm:px-6 pb-6 pt-3 border-t border-[#F5EBE6]/10 text-xs sm:text-sm text-[#D6CBC5] leading-relaxed font-light">
-                    <p className="mt-1">{faq.a}</p>
+            {/* Right 7 Cols: Focused Animated Gallery Stage */}
+            <div
+              ref={stageCardRef}
+              className="section-stagger-item lg:col-span-7 bg-[#FAF8F5] border border-[#E4DFD5] rounded-xl p-4 sm:p-6"
+            >
+              <div className="relative rounded-lg overflow-hidden bg-[#EAE5DC] aspect-[16/10]">
+                <CuratedImage
+                  key={currentStageImage}
+                  src={currentStageImage}
+                  alt={activeStay.title}
+                  containerClassName="w-full h-full"
+                  priority={true}
+                />
+
+                {activeStayImages.length > 1 && (
+                  <div className="absolute bottom-3 right-3 flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setStagePhotoIdx(prev => (prev - 1 + activeStayImages.length) % activeStayImages.length)
+                      }
+                      aria-label="Previous photo"
+                      className="w-9 h-9 rounded-lg bg-white/95 hover:bg-white text-[#1C1815] border border-[#E4DFD5] flex items-center justify-center transition-colors shadow-xs cursor-pointer"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStagePhotoIdx(prev => (prev + 1) % activeStayImages.length)}
+                      aria-label="Next photo"
+                      className="w-9 h-9 rounded-lg bg-white/95 hover:bg-white text-[#1C1815] border border-[#E4DFD5] flex items-center justify-center transition-colors shadow-xs cursor-pointer"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
                   </div>
                 )}
               </div>
-            );
-          })}
+
+              <div className="mt-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h3 className="font-serif text-2xl sm:text-3xl text-[#1C1815] font-normal">
+                    {activeStay.title}
+                  </h3>
+                  <span className="text-sm text-[#2D5A46] font-medium">
+                    {activeStay.city}, {activeStay.country}
+                  </span>
+                </div>
+                <p className="text-sm text-[#6B6259] mt-2 leading-relaxed">
+                  {activeStay.desc}
+                </p>
+              </div>
+
+              <div className="mt-5 pt-5 border-t border-[#E4DFD5] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="text-sm text-[#6B6259] tabular-nums">
+                  {activeStay.bedrooms} {activeStay.bedrooms === 1 ? 'bedroom' : 'bedrooms'},{' '}
+                  {activeStay.scaleSqFt.toLocaleString()} sq ft, {activeStay.fiberSpeedMbps} Mbps fiber
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => navigate(`/residences/${activeStay.slug}`)}
+                  className="px-5 py-2.5 rounded-lg bg-[#1C1815] hover:bg-[#332C26] text-[#FAF8F5] text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <span>View home</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ================================================================== */}
+      {/* PROPERTIES FOR RENT IN EXISTING LOCATIONS                          */}
+      {/* ================================================================== */}
+      <section
+        id="rentals"
+        className="scroll-section w-full bg-[#F1EDE5] border-y border-[#E4DFD5] py-16 sm:py-24 px-5 sm:px-10 lg:px-20"
+      >
+        <div className="max-w-7xl mx-auto">
+          <div className="section-header-reveal flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-[#DFD8CB]">
+            <div className="max-w-2xl">
+              <h2 className="font-serif text-3xl sm:text-4xl text-[#1C1815] font-normal tracking-tight">
+                Properties for rent
+              </h2>
+              <p className="text-sm sm:text-base text-[#6B6259] mt-2 leading-relaxed">
+                Six- to twenty-four-month residential leases in the same neighborhoods, with monthly rates and clear deposits.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleBrowseAllRentals}
+              className="inline-flex items-center gap-2 text-sm font-medium text-[#1C1815] hover:text-[#B56A45] transition-colors group cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <span>See all {RENTALS.length} rental properties</span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-6">
+            {rentalCities.map(city => {
+              const active = selectedRentalCity.toLowerCase() === city.toLowerCase();
+              return (
+                <button
+                  key={city}
+                  type="button"
+                  onClick={() => setSelectedRentalCity(city)}
+                  className={`px-3.5 py-2 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[#1C1815] text-[#FAF8F5]'
+                      : 'bg-white text-[#6B6259] border border-[#E4DFD5] hover:text-[#1C1815]'
+                  }`}
+                >
+                  {city === 'all' ? 'All cities' : city}
+                </button>
+              );
+            })}
+          </div>
+
+          {displayedRentals.length === 0 ? (
+            <div className="bg-white border border-[#E4DFD5] rounded-xl p-10 text-center my-4">
+              <Buildings className="w-7 h-7 text-[#6B6259] mx-auto mb-2" />
+              <h3 className="text-lg font-semibold text-[#1C1815]">
+                No rental properties match those filters
+              </h3>
+              <p className="text-sm text-[#6B6259] mt-1">
+                Switch back to all cities or clear the bedroom filter to see available homes.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedRentalCity('all');
+                  setRentalBedroomsFilter('all');
+                }}
+                className="mt-4 px-5 py-2.5 rounded-lg bg-[#1C1815] text-[#FAF8F5] text-sm font-medium cursor-pointer"
+              >
+                Show available rentals
+              </button>
+            </div>
+          ) : (
+            <>
+              <div ref={rentalsGridRef} className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {displayedRentals.map(rental => {
+                  const imgs = rental.galleryImages.length > 0 ? rental.galleryImages : [rental.heroImage];
+                  const activeIdx = rentalPhotoIdx[rental.id] || 0;
+                  const currentPhoto = imgs[activeIdx % imgs.length];
+
+                  return (
+                    <article
+                      key={rental.id}
+                      className="section-stagger-item rental-home-card bg-white border border-[#E4DFD5] hover:border-[#C5BDB0] rounded-xl overflow-hidden flex flex-col justify-between transition-colors"
+                    >
+                      <div>
+                        <div className="relative aspect-[4/3] bg-[#EAE5DC] overflow-hidden group">
+                          <CuratedImage
+                            src={currentPhoto}
+                            alt={rental.title}
+                            containerClassName="w-full h-full"
+                            className="group-hover:scale-105 transition-transform duration-500 ease-out"
+                          />
+
+                          {imgs.length > 1 && (
+                            <div className="absolute inset-x-3 top-1/2 -translate-y-1/2 flex items-center justify-between opacity-0 group-hover:opacity-100 transition-opacity">
+                              <button
+                                type="button"
+                                onClick={e => handleCycleRentalPhoto(e, rental, -1)}
+                                aria-label="Previous rental photo"
+                                className="w-8 h-8 rounded-lg bg-white/95 text-[#1C1815] border border-[#E4DFD5] flex items-center justify-center shadow-xs hover:bg-white cursor-pointer"
+                              >
+                                <ChevronLeft className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={e => handleCycleRentalPhoto(e, rental, 1)}
+                                aria-label="Next rental photo"
+                                className="w-8 h-8 rounded-lg bg-white/95 text-[#1C1815] border border-[#E4DFD5] flex items-center justify-center shadow-xs hover:bg-white cursor-pointer"
+                              >
+                                <ChevronRight className="w-4 h-4" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="p-5 sm:p-6">
+                          <div className="text-sm font-medium text-[#B56A45]">
+                            {rental.neighborhoodArea}
+                          </div>
+
+                          <h3 className="text-lg font-semibold text-[#1C1815] mt-1">
+                            {rental.title}
+                          </h3>
+
+                          <p className="text-sm text-[#6B6259] mt-2 leading-relaxed line-clamp-2">
+                            {rental.summary}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="px-5 sm:px-6 py-4 border-t border-[#E4DFD5] bg-[#FAF8F5]/60 flex items-center justify-between gap-3">
+                        <div className="tabular-nums">
+                          <span className="text-lg font-semibold text-[#1C1815]">
+                            {formatPrice(rental.monthlyRentUSD)}
+                          </span>
+                          <span className="text-xs text-[#6B6259] ml-1">/ month</span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => setActiveRentalDrawer(rental)}
+                          className="px-4 py-2 rounded-lg bg-[#1C1815] hover:bg-[#332C26] text-[#FAF8F5] text-sm font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                        >
+                          Book viewing
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+
+              {filteredRentals.length > RENTALS_PER_PAGE && (
+                <div className="mt-8 pt-6 border-t border-[#DFD8CB] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="text-sm text-[#6B6259] tabular-nums">
+                    {showAllRentals
+                      ? `Showing all ${filteredRentals.length} rental properties`
+                      : `Showing ${safeRentalPage * RENTALS_PER_PAGE + 1}–${Math.min(
+                          (safeRentalPage + 1) * RENTALS_PER_PAGE,
+                          filteredRentals.length
+                        )} of ${filteredRentals.length} rental properties`}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    {!showAllRentals && (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setRentalPage(p => Math.max(0, p - 1))}
+                          disabled={safeRentalPage === 0}
+                          aria-label="Previous rental homes"
+                          className="w-9 h-9 rounded-lg bg-white border border-[#E4DFD5] text-[#1C1815] flex items-center justify-center hover:border-[#1C1815] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                        >
+                          <ChevronLeft className="w-4 h-4" />
+                        </button>
+                        <span className="px-2.5 text-xs font-medium text-[#6B6259] tabular-nums">
+                          {safeRentalPage + 1} / {totalRentalPages}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setRentalPage(p => Math.min(totalRentalPages - 1, p + 1))}
+                          disabled={safeRentalPage >= totalRentalPages - 1}
+                          aria-label="Next rental homes"
+                          className="w-9 h-9 rounded-lg bg-white border border-[#E4DFD5] text-[#1C1815] flex items-center justify-center hover:border-[#1C1815] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                        >
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setShowAllRentals(prev => !prev)}
+                      className="px-4 py-2 rounded-lg bg-white border border-[#E4DFD5] hover:border-[#1C1815] text-xs font-medium text-[#1C1815] transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      {showAllRentals
+                        ? 'Show 3 per row'
+                        : `Expand all ${filteredRentals.length} homes`}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </section>
+
+      {/* ================================================================== */}
+      {/* OUR STANDARDS SUBSECTION: WARM LIMESTONE + STONE CHECKLIST DOSSIER */}
+      {/* ================================================================== */}
+      <section
+        id="standards"
+        className="scroll-section w-full bg-[#FAF8F5] py-16 sm:py-24 px-5 sm:px-10 lg:px-20"
+      >
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+          {/* Left 5 Cols: Numbered Operational Baselines */}
+          <div className="lg:col-span-5 space-y-6">
+            <div className="section-header-reveal">
+              <h2 className="font-serif text-3xl sm:text-4xl text-[#1C1815] font-normal">
+                Our standards
+              </h2>
+              <p className="text-sm sm:text-base text-[#6B6259] mt-2 leading-relaxed">
+                Before any short stay or rental home goes live, our local team visits in person and verifies four practical essentials.
+              </p>
+            </div>
+
+            <div className="divide-y divide-[#E4DFD5] border-y border-[#E4DFD5]">
+              <div className="section-stagger-item py-4.5 flex items-baseline gap-4">
+                <span className="font-serif text-xl text-[#B56A45] tabular-nums shrink-0">01</span>
+                <div>
+                  <h3 className="text-base font-semibold text-[#1C1815]">Quiet bedrooms</h3>
+                  <p className="text-sm text-[#6B6259] mt-0.5 leading-relaxed">
+                    Sealed double-glazed windows, solid bedroom doors, and quiet air conditioning.
+                  </p>
+                </div>
+              </div>
+
+              <div className="section-stagger-item py-4.5 flex items-baseline gap-4">
+                <span className="font-serif text-xl text-[#B56A45] tabular-nums shrink-0">02</span>
+                <div>
+                  <h3 className="text-base font-semibold text-[#1C1815]">Dedicated fiber and solar backup</h3>
+                  <p className="text-sm text-[#6B6259] mt-0.5 leading-relaxed">
+                    Private fiber broadband wired to automatic inverters where grid power cuts out.
+                  </p>
+                </div>
+              </div>
+
+              <div className="section-stagger-item py-4.5 flex items-baseline gap-4">
+                <span className="font-serif text-xl text-[#B56A45] tabular-nums shrink-0">03</span>
+                <div>
+                  <h3 className="text-base font-semibold text-[#1C1815]">Keypad arrival and direct leases</h3>
+                  <p className="text-sm text-[#6B6259] mt-0.5 leading-relaxed">
+                    Self check-in codes sent 24 hours ahead on short stays, and direct leases with zero broker markups.
+                  </p>
+                </div>
+              </div>
+
+              <div className="section-stagger-item py-4.5 flex items-baseline gap-4">
+                <span className="font-serif text-xl text-[#B56A45] tabular-nums shrink-0">04</span>
+                <div>
+                  <h3 className="text-base font-semibold text-[#1C1815]">On-call maintenance</h3>
+                  <p className="text-sm text-[#6B6259] mt-0.5 leading-relaxed">
+                    Local technicians handle plumbing, cooling, and internet repairs directly.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right 7 Cols: Stone-Toned Inspection Dossier */}
+          <div className="section-stagger-item lg:col-span-7 bg-[#F1EDE5] border border-[#DFD8CB] rounded-xl p-5 sm:p-8">
+            <div className="mb-6">
+              <h3 className="font-serif text-2xl text-[#1C1815] font-normal">
+                In-person inspection checklist
+              </h3>
+              <p className="text-sm text-[#6B6259] mt-1">
+                Select a category to see what our coordinators test inside each unit.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2 pb-6 border-b border-[#DFD8CB]">
+              {(Object.keys(INSPECTION_AUDITS) as StandardTab[]).map(tabKey => {
+                const active = activeStandardTab === tabKey;
+                return (
+                  <button
+                    key={tabKey}
+                    type="button"
+                    onClick={() => setActiveStandardTab(tabKey)}
+                    className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      active
+                        ? 'bg-[#1C1815] text-[#FAF8F5]'
+                        : 'bg-white/90 text-[#6B6259] border border-[#DFD8CB] hover:text-[#1C1815] hover:bg-white'
+                    }`}
+                  >
+                    {INSPECTION_AUDITS[tabKey].label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div ref={standardsPanelRef} className="pt-6">
+              <h4 className="text-lg font-semibold text-[#1C1815]">{activeAudit.title}</h4>
+              <p className="text-sm text-[#6B6259] mt-1.5 mb-5 leading-relaxed">{activeAudit.desc}</p>
+
+              <div className="grid grid-cols-1 gap-2.5">
+                {activeAudit.checks.map(check => (
+                  <div
+                    key={check}
+                    className="flex items-start gap-3 text-sm text-[#1C1815] bg-white/80 border border-[#E4DFD5] rounded-lg px-4 py-3"
+                  >
+                    <CheckCircle className="w-4 h-4 text-[#2D5A46] shrink-0 mt-0.5" />
+                    <span>{check}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ================================================================== */}
+      {/* GUEST & RESIDENT FEEDBACK: UNBOXED CRISP WHITE EDITORIAL COLUMNS   */}
+      {/* ================================================================== */}
+      <section
+        id="reviews"
+        className="scroll-section w-full bg-white border-y border-[#E4DFD5] py-16 sm:py-24 px-5 sm:px-10 lg:px-20"
+      >
+        <div className="max-w-7xl mx-auto">
+          <div className="section-header-reveal flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-8 border-b border-[#E4DFD5]">
+            <h2 className="font-serif text-3xl sm:text-4xl text-[#1C1815] font-normal max-w-xl">
+              Feedback from guests and tenants
+            </h2>
+            <p className="text-sm text-[#6B6259] max-w-sm">
+              Notes shared after week-long work trips and multi-month residential leases.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E4DFD5]">
+            {testimonials.map((t, idx) => (
+              <blockquote
+                key={idx}
+                className="section-stagger-item py-8 md:py-10 md:px-8 first:md:pl-0 last:md:pr-0 flex flex-col justify-between gap-8"
+              >
+                <p className="font-serif text-lg sm:text-xl text-[#1C1815] leading-relaxed font-normal">
+                  “{t.quote}”
+                </p>
+
+                <footer>
+                  <div className="text-sm font-semibold text-[#1C1815]">{t.author}</div>
+                  <div className="text-xs text-[#6B6259] mt-0.5">
+                    {t.role} · {t.stay}
+                  </div>
+                </footer>
+              </blockquote>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ================================================================== */}
+      {/* COMMON QUESTIONS: ASYMMETRIC SPLIT + BORDERLESS HAIRLINE ACCORDION */}
+      {/* ================================================================== */}
+      <section
+        id="faq"
+        className="scroll-section w-full bg-[#FAF8F5] py-16 sm:py-24 px-5 sm:px-10 lg:px-20"
+      >
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
+          <div className="section-header-reveal lg:col-span-4 space-y-4">
+            <h2 className="font-serif text-3xl sm:text-4xl text-[#1C1815] font-normal">
+              Common questions
+            </h2>
+            <p className="text-sm sm:text-base text-[#6B6259] leading-relaxed">
+              Practical answers on short stays, long-term viewings, deposits, and backup power.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate('/support')}
+              className="inline-flex items-center gap-2 text-sm font-medium text-[#1C1815] hover:text-[#B56A45] transition-colors group cursor-pointer pt-1"
+            >
+              <span>Visit guest support</span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </button>
+          </div>
+
+          <div className="lg:col-span-8 border-t border-[#E4DFD5] divide-y divide-[#E4DFD5]">
+            {homeFaqs.map((faq, idx) => {
+              const isOpen = expandedFaq === idx;
+              return (
+                <div key={idx} className="section-stagger-item">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedFaq(isOpen ? null : idx)}
+                    aria-expanded={isOpen}
+                    className="w-full py-6 text-left flex items-center justify-between gap-4 text-base sm:text-lg font-medium text-[#1C1815] hover:text-[#B56A45] transition-colors cursor-pointer"
+                  >
+                    <span className="leading-snug pr-3">{faq.q}</span>
+                    <span className="w-8 h-8 rounded-full bg-[#F1EDE5] text-[#6B6259] shrink-0 flex items-center justify-center transition-colors">
+                      <ChevronDown
+                        className={`w-4 h-4 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}
+                      />
+                    </span>
+                  </button>
+
+                  <div className="accordion-panel" data-open={isOpen}>
+                    <div className="accordion-inner">
+                      <div className="pb-6 pr-8 text-sm sm:text-base text-[#6B6259] leading-relaxed max-w-2xl">
+                        <p>{faq.a}</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </section>
     </div>

@@ -101,6 +101,10 @@ interface BookingContextType {
   confirmedBooking: BookingConfirmation | null;
   setConfirmedBooking: (b: BookingConfirmation | null) => void;
 
+  // Catalog view preference ('stays' | 'rent')
+  catalogIntent: 'stays' | 'rent';
+  setCatalogIntent: (intent: 'stays' | 'rent') => void;
+
   // Concierge whatsapp helper
   getWhatsAppConciergeUrl: (customMsg?: string) => string;
 
@@ -178,6 +182,7 @@ export const BookingProvider: React.FC<{ children: ReactNode }> = ({ children })
   });
 
   const [confirmedBooking, setConfirmedBooking] = useState<BookingConfirmation | null>(null);
+  const [catalogIntent, setCatalogIntent] = useState<'stays' | 'rent'>('stays');
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   const dismissToast = (id: string) => {
@@ -195,11 +200,15 @@ export const BookingProvider: React.FC<{ children: ReactNode }> = ({ children })
     }, duration);
   };
 
-  // Sync route on popstate
+  // Disable browser auto-restoration and sync route on popstate
   useEffect(() => {
+    if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
     const handlePopState = () => {
       const path = window.location.pathname || '/';
       setCurrentRoute(path);
+      window.scrollTo(0, 0);
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -219,40 +228,39 @@ export const BookingProvider: React.FC<{ children: ReactNode }> = ({ children })
     } catch (e) {}
   };
 
-  // GSAP animated router navigation with ScrollTrigger cleanup
+  // GSAP animated router navigation with reliable top-of-page reset
   const navigate = (newRoute: string, scrollRestoration: boolean = true) => {
     if (newRoute === currentRoute) {
       if (scrollRestoration) window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
-    const pageContainer = document.getElementById('page-content-wrapper') || document.getElementById('page-content');
-    if (pageContainer) {
-      gsap.to(pageContainer, {
-        opacity: 0,
-        duration: 0.25,
-        ease: 'power2.in',
-        clearProps: 'all',
-        onComplete: () => {
-          setCurrentRoute(newRoute);
-          try {
-            window.history.pushState(null, '', newRoute);
-          } catch (e) {
-            window.location.hash = newRoute;
-          }
-          if (scrollRestoration) {
-            window.scrollTo({ top: 0, behavior: 'auto' });
-          }
-        },
-      });
-    } else {
+    const commitNavigation = () => {
+      if (scrollRestoration) {
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
+        window.scrollTo(0, 0);
+      }
       setCurrentRoute(newRoute);
       try {
         window.history.pushState(null, '', newRoute);
       } catch (e) {
         window.location.hash = newRoute;
       }
-      if (scrollRestoration) window.scrollTo({ top: 0, behavior: 'auto' });
+    };
+
+    const pageContainer = document.getElementById('page-content-wrapper') || document.getElementById('page-content');
+    if (pageContainer) {
+      gsap.killTweensOf(pageContainer);
+      gsap.to(pageContainer, {
+        opacity: 0,
+        duration: 0.2,
+        ease: 'power2.in',
+        clearProps: 'all',
+        onComplete: commitNavigation,
+      });
+    } else {
+      commitNavigation();
     }
   };
 
@@ -346,8 +354,8 @@ export const BookingProvider: React.FC<{ children: ReactNode }> = ({ children })
   };
 
   const getWhatsAppConciergeUrl = (customMsg?: string): string => {
-    const phone = '2348123456789'; // Near Home WhatsApp Concierge Line
-    const defaultText = `Hello Near Home Concierge, I am inquiring about booking ${selectedProperty ? selectedProperty.title : 'a residence'} for ${searchParams.guests} guests (${searchParams.checkIn} to ${searchParams.checkOut}).`;
+    const phone = '2348123456789';
+    const defaultText = `Hello Near Home team, I am asking about ${selectedProperty ? selectedProperty.title : 'a residence'} for ${searchParams.guests} guests (${searchParams.checkIn} to ${searchParams.checkOut}).`;
     const message = encodeURIComponent(customMsg || defaultText);
     return `https://wa.me/${phone}?text=${message}`;
   };
@@ -380,6 +388,8 @@ export const BookingProvider: React.FC<{ children: ReactNode }> = ({ children })
         getPricingBreakdown,
         confirmedBooking,
         setConfirmedBooking,
+        catalogIntent,
+        setCatalogIntent,
         getWhatsAppConciergeUrl,
         toasts,
         showToast,

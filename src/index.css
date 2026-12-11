@@ -2,52 +2,59 @@
 
 @layer base {
   :root {
-    --bg-dark: #120E0C;
-    --bg-card: #1C1613;
-    --text-primary: #F5EBE6;
-    --text-muted: #A3968E;
+    --bg-canvas: #FAF8F5;
+    --bg-stone: #F1EDE5;
+    --bg-surface: #FFFFFF;
+    --border-hairline: #E4DFD5;
+    --text-primary: #1C1815;
+    --text-muted: #6B6259;
+    --accent-terracotta: #B56A45;
+    --accent-sage: #2D5A46;
   }
 
   body {
-    background-color: #120E0C;
-    color: #F5EBE6;
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #FAF8F5;
+    color: #1C1815;
+    font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
   }
 
   ::selection {
-    background-color: #F5EBE6;
-    color: #120E0C;
+    background-color: #1C1815;
+    color: #FAF8F5;
   }
 
-  /* Custom scrollbar */
+  /* Custom subtle light scrollbar */
   ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 7px;
+    height: 7px;
   }
   ::-webkit-scrollbar-track {
-    background: #14100E;
+    background: #F1EDE5;
   }
   ::-webkit-scrollbar-thumb {
-    background: #2A201B;
+    background: #CFC7BA;
     border-radius: 9999px;
-    border: 1px solid rgba(245, 235, 230, 0.08);
+    border: 1px solid #FAF8F5;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #4A3B33;
+    background: #9E9385;
   }
 }
 
 .font-serif {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: 'Newsreader', Georgia, serif;
+  font-optical-sizing: auto;
 }
 
 .font-sans {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 .font-display {
-  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-family: 'Newsreader', Georgia, serif;
+  font-optical-sizing: auto;
 }
 
 /* Animations */
@@ -63,7 +70,32 @@
 }
 
 .animate-fadeIn {
-  animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Smooth accordion expand/collapse */
+.accordion-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+  opacity: 0;
+}
+
+.accordion-panel[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.accordion-inner {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fadeIn,
+  .accordion-panel {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* Single-row horizontal scrollbar hide utility */
@@ -74,4 +106,3 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
-

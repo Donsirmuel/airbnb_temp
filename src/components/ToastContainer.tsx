@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle, Sparkle, Info, X, Buildings } from '@phosphor-icons/react';
+import { CheckCircle, Info, X, Buildings } from '@phosphor-icons/react';
 import { useBooking, Toast } from '../context/BookingContext';
 
 export const ToastContainer: React.FC = () => {
@@ -20,46 +20,36 @@ export const ToastContainer: React.FC = () => {
         return (
           <div
             key={toast.id}
-            className="pointer-events-auto flex items-start gap-3 p-4 rounded-2xl bg-[#1C1613]/95 backdrop-blur-xl border border-[#F5EBE6]/20 shadow-[0_20px_40px_rgba(0,0,0,0.6)] text-[#F5EBE6] animate-fadeIn transition-all duration-300"
+            className="pointer-events-auto flex items-start gap-3 p-4 rounded-xl bg-white border border-[#E4DFD5] shadow-xl text-[#1C1815] animate-fadeIn transition-all duration-300"
           >
-            {/* Icon */}
             <div className="shrink-0 mt-0.5">
               {isBooking ? (
-                <div className="w-8 h-8 rounded-xl bg-amber-400/10 border border-amber-400/30 flex items-center justify-center text-amber-300">
+                <div className="w-8 h-8 rounded-lg bg-[#F1EDE5] border border-[#E4DFD5] flex items-center justify-center text-[#B56A45]">
                   <Buildings className="w-4 h-4" />
                 </div>
               ) : isSuccess ? (
-                <div className="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-400">
+                <div className="w-8 h-8 rounded-lg bg-[#E9F2ED] border border-[#C6DFD1] flex items-center justify-center text-[#2D5A46]">
                   <CheckCircle className="w-4 h-4" />
                 </div>
               ) : (
-                <div className="w-8 h-8 rounded-xl bg-[#28201C] border border-[#F5EBE6]/20 flex items-center justify-center text-[#F5EBE6]">
-                  <Sparkle className="w-4 h-4 text-[#F5EBE6]" />
+                <div className="w-8 h-8 rounded-lg bg-[#F1EDE5] border border-[#E4DFD5] flex items-center justify-center text-[#1C1815]">
+                  <Info className="w-4 h-4" />
                 </div>
               )}
             </div>
 
-            {/* Content */}
             <div className="flex-1 min-w-0 pr-2">
-              <div className="flex items-center gap-2">
-                <h4 className="text-xs font-semibold font-mono tracking-wider uppercase text-[#F5EBE6]">
-                  {toast.title}
-                </h4>
-                {isBooking && (
-                  <span className="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 text-[9px] font-mono uppercase">
-                    Itinerary
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-[#A3968E] mt-1 leading-relaxed line-clamp-3">
+              <h4 className="text-xs font-semibold font-mono tracking-wider uppercase text-[#1C1815]">
+                {toast.title}
+              </h4>
+              <p className="text-xs text-[#6B6259] mt-1 leading-relaxed line-clamp-3">
                 {toast.message}
               </p>
             </div>
 
-            {/* Close Button */}
             <button
               onClick={() => dismissToast(toast.id)}
-              className="text-[#A3968E] hover:text-[#F5EBE6] p-1 rounded-lg hover:bg-white/5 transition-colors cursor-pointer"
+              className="text-[#6B6259] hover:text-[#1C1815] p-1 rounded-lg hover:bg-[#F1EDE5] transition-colors cursor-pointer"
               aria-label="Dismiss notification"
             >
               <X className="w-3.5 h-3.5" />

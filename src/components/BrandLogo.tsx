@@ -5,29 +5,29 @@ interface BrandLogoProps {
   variant?: 'full' | 'mark-only' | 'stacked';
   size?: 'sm' | 'md' | 'lg' | 'xl';
   light?: boolean;
+  showSubtext?: boolean;
 }
 
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   className = '',
   variant = 'full',
   size = 'md',
-  light = true,
+  light = false,
+  showSubtext = false,
 }) => {
-  // Size dimensions for the icon mark
   const iconDimensions = {
-    sm: { w: 26, h: 26 },
-    md: { w: 34, h: 34 },
-    lg: { w: 42, h: 42 },
-    xl: { w: 54, h: 54 },
+    sm: { w: 24, h: 24 },
+    md: { w: 28, h: 28 },
+    lg: { w: 34, h: 34 },
+    xl: { w: 44, h: 44 },
   }[size];
 
-  const textColor = light ? 'text-[#F5EBE6]' : 'text-[#120E0C]';
-  const subtextColor = light ? 'text-[#A3968E]' : 'text-[#7D6F66]';
-  const primaryStroke = light ? '#F5EBE6' : '#120E0C';
-  const accentStroke = '#C48464'; // terracotta copper tone
-  const waveStroke = light ? 'rgba(245, 235, 230, 0.45)' : 'rgba(18, 14, 12, 0.4)';
+  const textColor = light ? 'text-[#FAF8F5]' : 'text-[#1C1815]';
+  const subtextColor = light ? 'text-[#A89E94]' : 'text-[#6B6259]';
+  const primaryStroke = light ? '#FAF8F5' : '#1C1815';
+  const accentStroke = '#B56A45';
+  const waveStroke = light ? 'rgba(250, 248, 245, 0.45)' : 'rgba(28, 24, 21, 0.28)';
 
-  // Architectural Sanctuary & Acoustic Resonance Emblem
   const LogoMark = (
     <svg
       width={iconDimensions.w}
@@ -38,7 +38,6 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       className="shrink-0 transition-transform duration-300 group-hover:scale-105"
       aria-label="Near Home Emblem"
     >
-      {/* Outer sanctuary arch / lintel */}
       <path
         d="M10 42V22C10 14.268 16.268 8 24 8C31.732 8 38 14.268 38 22V42"
         stroke={primaryStroke}
@@ -46,16 +45,12 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-
-      {/* Base architectural threshold line */}
       <path
         d="M6 42H42"
         stroke={primaryStroke}
         strokeWidth="2"
         strokeLinecap="round"
       />
-
-      {/* Subtle outer acoustic resonance wave (acoustic stillness & sound sanctuary) */}
       <path
         d="M15 22C15 17.0294 19.0294 13 24 13C28.9706 13 33 17.0294 33 22"
         stroke={waveStroke}
@@ -63,16 +58,12 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         strokeDasharray="2.5 2.5"
         strokeLinecap="round"
       />
-
-      {/* Inner architectural portal arch */}
       <path
         d="M18 42V25C18 21.6863 20.6863 19 24 19C27.3137 19 30 21.6863 30 25V42"
         stroke={accentStroke}
-        strokeWidth="1.75"
+        strokeWidth="1.85"
         strokeLinecap="round"
       />
-
-      {/* Center sanctuary point: stillness / hearth */}
       <circle cx="24" cy="28" r="2" fill={accentStroke} />
     </svg>
   );
@@ -86,35 +77,38 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       <div className={`flex flex-col items-center text-center gap-2 group ${className}`}>
         {LogoMark}
         <div className="flex flex-col items-center">
-          <span className={`font-serif text-lg tracking-[0.25em] uppercase font-medium leading-none ${textColor}`}>
+          <span className={`font-serif text-xl tracking-tight font-medium leading-none whitespace-nowrap ${textColor}`}>
             Near Home
           </span>
-          <span className={`text-[9px] uppercase tracking-[0.35em] font-mono mt-1 ${subtextColor}`}>
-            Homes & Workspaces
-          </span>
+          {showSubtext && (
+            <span className={`text-xs mt-1 whitespace-nowrap ${subtextColor}`}>
+              Short stays and rentals
+            </span>
+          )}
         </div>
       </div>
     );
   }
 
-  // Default 'full' horizontal variant
   const textSizes = {
-    sm: { title: 'text-sm tracking-[0.2em]', desc: 'text-[8px] tracking-[0.25em]' },
-    md: { title: 'text-base sm:text-lg tracking-[0.22em]', desc: 'text-[9px] tracking-[0.28em]' },
-    lg: { title: 'text-lg sm:text-xl tracking-[0.25em]', desc: 'text-[10px] tracking-[0.3em]' },
-    xl: { title: 'text-2xl tracking-[0.28em]', desc: 'text-[11px] tracking-[0.35em]' },
+    sm: { title: 'text-base tracking-tight', desc: 'text-xs' },
+    md: { title: 'text-xl tracking-tight', desc: 'text-xs' },
+    lg: { title: 'text-2xl tracking-tight', desc: 'text-xs' },
+    xl: { title: 'text-3xl tracking-tight', desc: 'text-sm' },
   }[size];
 
   return (
-    <div className={`flex items-center gap-3 group ${className}`}>
+    <div className={`flex items-center gap-2.5 group shrink-0 ${className}`}>
       {LogoMark}
       <div className="flex flex-col justify-center">
-        <span className={`font-serif uppercase font-medium leading-none ${textSizes.title} ${textColor}`}>
+        <span className={`font-serif font-medium leading-none whitespace-nowrap ${textSizes.title} ${textColor}`}>
           Near Home
         </span>
-        <span className={`uppercase font-mono mt-1 leading-none ${textSizes.desc} ${subtextColor}`}>
-          Homes & Workspaces
-        </span>
+        {showSubtext && (
+          <span className={`mt-1 leading-none whitespace-nowrap ${textSizes.desc} ${subtextColor}`}>
+            Short stays and rentals
+          </span>
+        )}
       </div>
     </div>
   );
