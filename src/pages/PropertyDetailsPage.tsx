@@ -52,9 +52,11 @@ export const PropertyDetailsPage: React.FC<PropertyDetailsPageProps> = ({ slug: 
     if (prefersReduced) return;
 
     const titleLines = document.querySelectorAll('.hero-title-line');
+    const galleryHero = document.querySelector('.detail-gallery-hero');
     const galleryFrames = document.querySelectorAll('.detail-gallery-frame');
-    const specBar = document.querySelector('.detail-spec-bar');
+    const specItems = document.querySelectorAll('.detail-spec-item');
     const detailBlocks = document.querySelectorAll('.detail-reveal-block');
+    const bookingSidebar = document.querySelector('.detail-booking-sidebar');
 
     if (titleLines.length > 0) {
       gsap.fromTo(
@@ -64,31 +66,48 @@ export const PropertyDetailsPage: React.FC<PropertyDetailsPageProps> = ({ slug: 
       );
     }
 
+    if (galleryHero) {
+      gsap.fromTo(
+        galleryHero,
+        { clipPath: 'inset(0 100% 0 0)', scale: 1.05 },
+        { clipPath: 'inset(0 0% 0 0)', scale: 1, duration: 0.85, ease: 'power3.inOut', clearProps: 'clipPath,transform' }
+      );
+    }
+
     if (galleryFrames.length > 0) {
       gsap.fromTo(
         galleryFrames,
-        { opacity: 0, y: 18, scale: 0.985 },
-        { opacity: 1, y: 0, scale: 1, duration: 0.65, stagger: 0.06, ease: 'power2.out', clearProps: 'transform' }
+        { opacity: 0, scale: 0.94 },
+        { opacity: 1, scale: 1, duration: 0.65, stagger: 0.07, delay: 0.12, ease: 'power2.out', clearProps: 'transform' }
       );
     }
 
-    if (specBar) {
+    if (specItems.length > 0) {
       gsap.fromTo(
-        specBar,
-        { opacity: 0, y: 16 },
-        { opacity: 1, y: 0, duration: 0.55, delay: 0.15, ease: 'power2.out', clearProps: 'transform' }
-      );
-    }
-
-    detailBlocks.forEach(block => {
-      gsap.fromTo(
-        block,
-        { opacity: 0, y: 22 },
+        specItems,
+        { opacity: 0, y: 12 },
         {
           opacity: 1,
           y: 0,
-          duration: 0.6,
+          duration: 0.45,
+          stagger: 0.06,
+          delay: 0.2,
           ease: 'power2.out',
+          clearProps: 'transform',
+        }
+      );
+    }
+
+    detailBlocks.forEach((block, index) => {
+      gsap.fromTo(
+        block,
+        { opacity: 0, x: index % 2 === 0 ? -18 : 18 },
+        {
+          opacity: 1,
+          x: 0,
+          duration: 0.65,
+          ease: 'power3.out',
+          clearProps: 'transform',
           scrollTrigger: {
             trigger: block,
             start: 'top 86%',
@@ -97,6 +116,25 @@ export const PropertyDetailsPage: React.FC<PropertyDetailsPageProps> = ({ slug: 
         }
       );
     });
+
+    if (bookingSidebar) {
+      gsap.fromTo(
+        bookingSidebar,
+        { opacity: 0, x: 26 },
+        {
+          opacity: 1,
+          x: 0,
+          duration: 0.7,
+          ease: 'power3.out',
+          clearProps: 'transform',
+          scrollTrigger: {
+            trigger: bookingSidebar,
+            start: 'top 88%',
+            once: true,
+          },
+        }
+      );
+    }
   }, [activeSlug]);
 
   const pricing = getPricingBreakdown(property);
@@ -173,7 +211,7 @@ export const PropertyDetailsPage: React.FC<PropertyDetailsPageProps> = ({ slug: 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-3 rounded-xl overflow-hidden mb-10">
         <div
           onClick={() => handleOpenLightbox(0)}
-          className="detail-gallery-frame lg:col-span-2 relative h-80 sm:h-96 lg:h-[460px] overflow-hidden group cursor-pointer bg-[#EAE5DC]"
+          className="detail-gallery-hero lg:col-span-2 relative h-80 sm:h-96 lg:h-[460px] overflow-hidden group cursor-pointer bg-[#EAE5DC]"
         >
           <CuratedImage
             src={gallery[0]}
@@ -218,21 +256,21 @@ export const PropertyDetailsPage: React.FC<PropertyDetailsPageProps> = ({ slug: 
 
       {/* Specifications Bar */}
       <div className="detail-spec-bar grid grid-cols-2 sm:grid-cols-5 gap-3 p-4 sm:p-5 rounded-xl bg-white border border-[#E4DFD5] mb-14 text-center tabular-nums">
-        <div className="p-2">
+        <div className="detail-spec-item p-2">
           <span className="text-xs text-[#6B6259] block mb-1">Floor area</span>
           <span className="text-sm font-semibold text-[#1C1815]">
             {property.scaleSqFt.toLocaleString()} sq ft
           </span>
         </div>
 
-        <div className="p-2 border-l border-[#E4DFD5]">
+        <div className="detail-spec-item p-2 border-l border-[#E4DFD5]">
           <span className="text-xs text-[#6B6259] block mb-1">Windows and sound</span>
           <span className="text-sm font-semibold text-[#1C1815]">
             {property.acousticsRating}
           </span>
         </div>
 
-        <div className="p-2 sm:border-l border-[#E4DFD5]">
+        <div className="detail-spec-item p-2 sm:border-l border-[#E4DFD5]">
           <span className="text-xs text-[#6B6259] block mb-1">Tested fiber</span>
           <span className="text-sm font-semibold text-[#2D5A46] inline-flex items-center justify-center gap-1">
             <Wifi className="w-4 h-4" />
@@ -240,14 +278,14 @@ export const PropertyDetailsPage: React.FC<PropertyDetailsPageProps> = ({ slug: 
           </span>
         </div>
 
-        <div className="p-2 border-l border-[#E4DFD5]">
+        <div className="detail-spec-item p-2 border-l border-[#E4DFD5]">
           <span className="text-xs text-[#6B6259] block mb-1">Check-in / out</span>
           <span className="text-sm font-semibold text-[#1C1815]">
             {property.checkInTime} / {property.checkOutTime}
           </span>
         </div>
 
-        <div className="col-span-2 sm:col-span-1 p-2 sm:border-l border-[#E4DFD5]">
+        <div className="detail-spec-item col-span-2 sm:col-span-1 p-2 sm:border-l border-[#E4DFD5]">
           <span className="text-xs text-[#6B6259] block mb-1">Beds</span>
           <span className="text-sm font-semibold text-[#1C1815] truncate block">
             {property.bedConfig}
@@ -332,7 +370,7 @@ export const PropertyDetailsPage: React.FC<PropertyDetailsPageProps> = ({ slug: 
         </div>
 
         {/* Sticky Reservation Sidebar */}
-        <div className="detail-reveal-block lg:col-span-5 sticky top-24">
+        <div className="detail-booking-sidebar lg:col-span-5 sticky top-24">
           <div className="bg-white border border-[#E4DFD5] rounded-xl p-6 sm:p-8 shadow-sm">
             <div className="flex items-baseline justify-between pb-5 border-b border-[#E4DFD5]">
               <div>

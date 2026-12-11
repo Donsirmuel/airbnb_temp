@@ -36,21 +36,66 @@ export const Footer: React.FC = () => {
     const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced || !footerRef.current) return;
 
-    const revealItems = footerRef.current.querySelectorAll('.footer-reveal');
-    if (revealItems.length > 0) {
+    const statement = footerRef.current.querySelector('.footer-statement');
+    const contacts = footerRef.current.querySelector('.footer-contacts');
+    const cities = footerRef.current.querySelectorAll('.footer-city-btn');
+    const dirCols = footerRef.current.querySelectorAll('.footer-dir-col');
+    const colophon = footerRef.current.querySelector('.footer-colophon');
+    const wordmark = footerRef.current.querySelector('.footer-wordmark');
+
+    const footerTl = gsap.timeline({
+      scrollTrigger: {
+        trigger: footerRef.current,
+        start: 'top 86%',
+        once: true,
+      },
+    });
+
+    if (statement) {
+      footerTl.fromTo(statement, { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.65, ease: 'power3.out' });
+    }
+    if (contacts) {
+      footerTl.fromTo(
+        contacts,
+        { opacity: 0, x: 24 },
+        { opacity: 1, x: 0, duration: 0.65, ease: 'power3.out', clearProps: 'transform' },
+        '<'
+      );
+    }
+    if (cities.length > 0) {
+      footerTl.fromTo(
+        cities,
+        { opacity: 0, y: 12 },
+        { opacity: 1, y: 0, duration: 0.4, stagger: 0.03, ease: 'power2.out', clearProps: 'transform' },
+        '-=0.3'
+      );
+    }
+    if (dirCols.length > 0) {
+      footerTl.fromTo(
+        dirCols,
+        { opacity: 0, y: 16 },
+        { opacity: 1, y: 0, duration: 0.5, stagger: 0.08, ease: 'power2.out', clearProps: 'transform' },
+        '-=0.35'
+      );
+    }
+    if (colophon) {
+      footerTl.fromTo(colophon, { opacity: 0 }, { opacity: 1, duration: 0.5 }, '-=0.25');
+    }
+
+    if (wordmark) {
       gsap.fromTo(
-        revealItems,
-        { opacity: 0, y: 24 },
+        wordmark,
+        { y: 52, opacity: 0.02, letterSpacing: '-0.04em' },
         {
-          opacity: 1,
           y: 0,
-          duration: 0.75,
-          stagger: 0.1,
-          ease: 'power3.out',
+          opacity: 0.07,
+          letterSpacing: '-0.015em',
+          ease: 'none',
           scrollTrigger: {
             trigger: footerRef.current,
-            start: 'top 88%',
-            once: true,
+            start: 'top 95%',
+            end: 'bottom bottom',
+            scrub: 0.8,
           },
         }
       );
@@ -81,8 +126,8 @@ export const Footer: React.FC = () => {
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-10 lg:px-20 pt-16 sm:pt-20 pb-10">
         {/* Band 1: Expressive Architectural Statement + Direct Contact */}
-        <div className="footer-reveal grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 pb-14 border-b border-[#DFD8CB] items-end">
-          <div className="lg:col-span-7 space-y-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 pb-14 border-b border-[#DFD8CB] items-end">
+          <div className="footer-statement lg:col-span-7 space-y-6">
             <BrandLogo size="md" light={false} showSubtext={false} />
             <p
               className="font-serif text-[#1C1815] font-normal leading-[1.15] tracking-tight max-w-2xl"
@@ -92,7 +137,7 @@ export const Footer: React.FC = () => {
             </p>
           </div>
 
-          <div className="lg:col-span-5 flex flex-col gap-3">
+          <div className="footer-contacts lg:col-span-5 flex flex-col gap-3">
             <a
               href={getWhatsAppConciergeUrl('Hello Near Home team, I need assistance with a stay or rental viewing.')}
               target="_blank"
@@ -123,7 +168,7 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Band 2: Interactive City Index + Refined Directory Links */}
-        <div className="footer-reveal grid grid-cols-1 lg:grid-cols-12 gap-10 py-12 border-b border-[#DFD8CB]">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 py-12 border-b border-[#DFD8CB]">
           {/* Interactive City List */}
           <div className="lg:col-span-6">
             <span className="text-xs font-medium text-[#6B6259] block mb-4">Cities we operate in</span>
@@ -133,7 +178,7 @@ export const Footer: React.FC = () => {
                   key={city}
                   type="button"
                   onClick={() => openCity(city)}
-                  className="text-sm sm:text-base font-serif text-[#1C1815] hover:text-[#B56A45] transition-colors cursor-pointer"
+                  className="footer-city-btn text-sm sm:text-base font-serif text-[#1C1815] hover:text-[#B56A45] transition-colors cursor-pointer"
                 >
                   {city}
                 </button>
@@ -143,7 +188,7 @@ export const Footer: React.FC = () => {
 
           {/* Clean Directory Columns */}
           <div className="lg:col-span-4 grid grid-cols-2 gap-8">
-            <div>
+            <div className="footer-dir-col">
               <span className="text-xs font-medium text-[#6B6259] block mb-3">Homes</span>
               <ul className="space-y-2.5 text-sm text-[#1C1815]">
                 <li>
@@ -191,7 +236,7 @@ export const Footer: React.FC = () => {
               </ul>
             </div>
 
-            <div>
+            <div className="footer-dir-col">
               <span className="text-xs font-medium text-[#6B6259] block mb-3">Support</span>
               <ul className="space-y-2.5 text-sm text-[#1C1815]">
                 <li>
@@ -218,7 +263,7 @@ export const Footer: React.FC = () => {
           </div>
 
           {/* Currency Selector */}
-          <div className="lg:col-span-2 lg:text-right">
+          <div className="footer-dir-col lg:col-span-2 lg:text-right">
             <span className="text-xs font-medium text-[#6B6259] block mb-3">Currency</span>
             <div className="inline-flex flex-wrap lg:justify-end gap-1.5">
               {currencyList.map(c => (
@@ -240,7 +285,7 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Band 3: Colophon & Subtle Oversized Wordmark */}
-        <div className="footer-reveal pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#6B6259]">
+        <div className="footer-colophon pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#6B6259]">
           <p>© {new Date().getFullYear()} Near Home Residences Limited</p>
           <div className="flex items-center gap-6">
             <button onClick={() => jumpToSection('standards')} className="hover:text-[#1C1815] transition-colors cursor-pointer">
@@ -256,10 +301,10 @@ export const Footer: React.FC = () => {
         </div>
       </div>
 
-      {/* Whisper-quiet bottom architectural baseline */}
+      {/* Whisper-quiet bottom architectural baseline with scrubbed upward lift */}
       <div className="max-w-7xl mx-auto px-5 sm:px-10 lg:px-20 pb-2 select-none pointer-events-none" aria-hidden="true">
         <div
-          className="font-serif font-normal tracking-tight text-[#1C1815]/[0.06] leading-[0.82] text-center whitespace-nowrap overflow-hidden"
+          className="footer-wordmark font-serif font-normal tracking-tight text-[#1C1815]/[0.06] leading-[0.82] text-center whitespace-nowrap overflow-hidden will-change-transform"
           style={{ fontSize: 'clamp(4rem, 15vw, 12.5rem)' }}
         >
           Near Home

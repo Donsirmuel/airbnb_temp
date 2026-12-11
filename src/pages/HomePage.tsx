@@ -163,7 +163,7 @@ export const HomePage: React.FC = () => {
 
     if (prefersReducedMotion) return;
 
-    // 1. Hero Entrance across Mobile, Tablet, Desktop
+    // 1. Hero Entrance + Scroll-Linked Depth across viewports
     const heroLines = document.querySelectorAll('.hero-title-line');
     const heroSubtext = document.querySelector('.hero-subtext');
     const heroSearchBar = document.querySelector('.hero-search-bar');
@@ -194,60 +194,304 @@ export const HomePage: React.FC = () => {
       tl.fromTo(heroSearchBar, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.65 }, '-=0.45');
     }
     if (heroFrameMain) {
-      tl.fromTo(heroFrameMain, { opacity: 0, y: 24, scale: 1.03 }, { opacity: 1, y: 0, scale: 1, duration: 0.9 }, 0.12);
+      tl.fromTo(
+        heroFrameMain,
+        { opacity: 0, y: 24, scale: 1.03 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.9, clearProps: 'transform' },
+        0.12
+      );
     }
     if (heroFrameInset) {
       tl.fromTo(
         heroFrameInset,
         { opacity: 0, x: -20, y: 20, scale: 0.96 },
-        { opacity: 1, x: 0, y: 0, scale: 1, duration: 0.85 },
+        { opacity: 1, x: 0, y: 0, scale: 1, duration: 0.85, clearProps: 'transform' },
         0.32
       );
     }
 
-    // 2. Scroll-triggered reveals for every homepage section
-    const sections = document.querySelectorAll('.scroll-section');
-    sections.forEach(section => {
-      const header = section.querySelector('.section-header-reveal');
-      const items = section.querySelectorAll('.section-stagger-item');
+    // Continuous scroll-scrubbed depth on desktop hero frames
+    const mm = gsap.matchMedia();
+    mm.add('(min-width: 1024px)', () => {
+      const heroSec = document.getElementById('hero-section');
+      const parallaxMain = document.querySelector('.hero-parallax-main');
+      const parallaxInset = document.querySelector('.hero-parallax-inset');
+      const heroCopy = document.querySelector('.hero-headline-col');
 
-      if (header) {
-        gsap.fromTo(
-          header,
-          { opacity: 0, y: 22 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.7,
-            ease: 'power3.out',
-            scrollTrigger: {
-              trigger: section,
-              start: 'top 84%',
-              once: true,
-            },
-          }
-        );
+      if (heroSec && parallaxMain) {
+        gsap.to(parallaxMain, {
+          y: -26,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: heroSec,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 0.9,
+          },
+        });
       }
-
-      if (items.length > 0) {
-        gsap.fromTo(
-          items,
-          { opacity: 0, y: 24 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.65,
-            stagger: 0.08,
-            ease: 'power3.out',
-            scrollTrigger: {
-              trigger: section,
-              start: 'top 80%',
-              once: true,
-            },
-          }
-        );
+      if (heroSec && parallaxInset) {
+        gsap.to(parallaxInset, {
+          y: -64,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: heroSec,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 0.9,
+          },
+        });
+      }
+      if (heroSec && heroCopy) {
+        gsap.to(heroCopy, {
+          y: 20,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: heroSec,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 0.9,
+          },
+        });
       }
     });
+
+    // 2. FEATURED SHORT STAYS: Horizontal Split + Architectural Photo Curtain Wipe
+    const featuredSection = document.getElementById('featured-stays');
+    if (featuredSection) {
+      const fHeader = featuredSection.querySelector('.featured-header');
+      const fRows = featuredSection.querySelectorAll('.featured-row-item');
+      const fStageCard = featuredSection.querySelector('.featured-stage-card');
+      const fStagePhoto = featuredSection.querySelector('.featured-stage-photo');
+
+      const featuredTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: featuredSection,
+          start: 'top 80%',
+          once: true,
+        },
+      });
+
+      if (fHeader) {
+        featuredTl.fromTo(fHeader, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.65, ease: 'power3.out' });
+      }
+      if (fRows.length > 0) {
+        featuredTl.fromTo(
+          fRows,
+          { opacity: 0, x: -28 },
+          { opacity: 1, x: 0, duration: 0.6, stagger: 0.08, ease: 'power3.out', clearProps: 'transform' },
+          '-=0.35'
+        );
+      }
+      if (fStageCard) {
+        featuredTl.fromTo(
+          fStageCard,
+          { opacity: 0, x: 30 },
+          { opacity: 1, x: 0, duration: 0.7, ease: 'power3.out', clearProps: 'transform' },
+          '<'
+        );
+      }
+      if (fStagePhoto) {
+        featuredTl.fromTo(
+          fStagePhoto,
+          { clipPath: 'inset(0 100% 0 0)', scale: 1.07 },
+          { clipPath: 'inset(0 0% 0 0)', scale: 1, duration: 0.9, ease: 'power3.inOut', clearProps: 'clipPath,transform' },
+          '-=0.55'
+        );
+      }
+    }
+
+    // 3. PROPERTIES FOR RENT: Hairline Sweep + Filter Ripple + 3D Perspective Card Unfold
+    const rentalsSection = document.getElementById('rentals');
+    if (rentalsSection) {
+      const rHeader = rentalsSection.querySelector('.rentals-header');
+      const rRule = rentalsSection.querySelector('.rentals-rule-draw');
+      const rPills = rentalsSection.querySelectorAll('.rentals-city-pill');
+      const rCards = rentalsSection.querySelectorAll('.rental-home-card');
+
+      const rentalsTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: rentalsSection,
+          start: 'top 80%',
+          once: true,
+        },
+      });
+
+      if (rHeader) {
+        rentalsTl.fromTo(rHeader, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power2.out' });
+      }
+      if (rRule) {
+        rentalsTl.fromTo(
+          rRule,
+          { scaleX: 0, transformOrigin: 'left center' },
+          { scaleX: 1, duration: 0.75, ease: 'power3.inOut', clearProps: 'transform' },
+          '-=0.3'
+        );
+      }
+      if (rPills.length > 0) {
+        rentalsTl.fromTo(
+          rPills,
+          { opacity: 0, y: 10 },
+          { opacity: 1, y: 0, duration: 0.35, stagger: 0.03, ease: 'power2.out', clearProps: 'transform' },
+          '-=0.45'
+        );
+      }
+      if (rCards.length > 0) {
+        rentalsTl.fromTo(
+          rCards,
+          { opacity: 0, y: 38, rotationX: 7, scale: 0.95, transformPerspective: 1000 },
+          {
+            opacity: 1,
+            y: 0,
+            rotationX: 0,
+            scale: 1,
+            duration: 0.75,
+            stagger: 0.12,
+            ease: 'power3.out',
+            clearProps: 'transform',
+          },
+          '-=0.25'
+        );
+      }
+    }
+
+    // 4. OUR STANDARDS: Numbered Ordinal Pop + Horizontal Ledger + Stone Dossier Zoom
+    const standardsSection = document.getElementById('standards');
+    if (standardsSection) {
+      const sHeader = standardsSection.querySelector('.standards-header');
+      const sNums = standardsSection.querySelectorAll('.standards-num');
+      const sTexts = standardsSection.querySelectorAll('.standards-row-copy');
+      const sDossier = standardsSection.querySelector('.standards-dossier');
+      const sChecks = standardsSection.querySelectorAll('.standards-check-row');
+
+      const standardsTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: standardsSection,
+          start: 'top 78%',
+          once: true,
+        },
+      });
+
+      if (sHeader) {
+        standardsTl.fromTo(sHeader, { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.6, ease: 'power3.out' });
+      }
+      if (sNums.length > 0) {
+        standardsTl.fromTo(
+          sNums,
+          { opacity: 0, scale: 0.6 },
+          { opacity: 1, scale: 1, duration: 0.45, stagger: 0.09, ease: 'back.out(1.7)', clearProps: 'transform' },
+          '-=0.35'
+        );
+      }
+      if (sTexts.length > 0) {
+        standardsTl.fromTo(
+          sTexts,
+          { opacity: 0, x: -16 },
+          { opacity: 1, x: 0, duration: 0.5, stagger: 0.09, ease: 'power2.out', clearProps: 'transform' },
+          '<'
+        );
+      }
+      if (sDossier) {
+        standardsTl.fromTo(
+          sDossier,
+          { opacity: 0, scale: 0.94, y: 24 },
+          { opacity: 1, scale: 1, y: 0, duration: 0.7, ease: 'power3.out', clearProps: 'transform' },
+          0.18
+        );
+      }
+      if (sChecks.length > 0) {
+        standardsTl.fromTo(
+          sChecks,
+          { opacity: 0, x: -12 },
+          { opacity: 1, x: 0, duration: 0.4, stagger: 0.06, ease: 'power2.out', clearProps: 'transform' },
+          '-=0.35'
+        );
+      }
+    }
+
+    // 5. FEEDBACK SECTION: Header Line Sweep + Bottom-Clipped Serif Pull-Quote Reveal
+    const reviewsSection = document.getElementById('reviews');
+    if (reviewsSection) {
+      const revHeader = reviewsSection.querySelector('.reviews-header');
+      const revRule = reviewsSection.querySelector('.reviews-rule-draw');
+      const revQuotes = reviewsSection.querySelectorAll('.review-quote-text');
+      const revAuthors = reviewsSection.querySelectorAll('.review-quote-author');
+
+      const reviewsTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: reviewsSection,
+          start: 'top 80%',
+          once: true,
+        },
+      });
+
+      if (revHeader) {
+        reviewsTl.fromTo(revHeader, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' });
+      }
+      if (revRule) {
+        reviewsTl.fromTo(
+          revRule,
+          { scaleX: 0, transformOrigin: 'left center' },
+          { scaleX: 1, duration: 0.85, ease: 'power3.inOut', clearProps: 'transform' },
+          '-=0.35'
+        );
+      }
+      if (revQuotes.length > 0) {
+        reviewsTl.fromTo(
+          revQuotes,
+          { opacity: 0, y: 24, clipPath: 'inset(0 0 100% 0)' },
+          {
+            opacity: 1,
+            y: 0,
+            clipPath: 'inset(0 0 0% 0)',
+            duration: 0.85,
+            stagger: 0.14,
+            ease: 'power3.out',
+            clearProps: 'clipPath,transform',
+          },
+          '-=0.45'
+        );
+      }
+      if (revAuthors.length > 0) {
+        reviewsTl.fromTo(
+          revAuthors,
+          { opacity: 0, y: 10 },
+          { opacity: 1, y: 0, duration: 0.5, stagger: 0.14, ease: 'power2.out', clearProps: 'transform' },
+          '-=0.45'
+        );
+      }
+    }
+
+    // 6. COMMON QUESTIONS: Opposing Side Intro + Sequential Accordion Hairline Cascade
+    const faqSection = document.getElementById('faq');
+    if (faqSection) {
+      const fIntro = faqSection.querySelector('.faq-intro-col');
+      const fItems = faqSection.querySelectorAll('.faq-row-item');
+
+      const faqTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: faqSection,
+          start: 'top 80%',
+          once: true,
+        },
+      });
+
+      if (fIntro) {
+        faqTl.fromTo(fIntro, { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.65, ease: 'power3.out' });
+      }
+      if (fItems.length > 0) {
+        faqTl.fromTo(
+          fItems,
+          { opacity: 0, x: 24 },
+          { opacity: 1, x: 0, duration: 0.55, stagger: 0.09, ease: 'power3.out', clearProps: 'transform' },
+          '-=0.4'
+        );
+      }
+    }
+
+    return () => {
+      mm.revert();
+    };
   }, []);
 
   // Animate Featured Stay stage when switching stay or photo
@@ -400,7 +644,7 @@ export const HomePage: React.FC = () => {
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-y-6 sm:gap-y-8 lg:gap-x-14 lg:gap-y-7 items-start lg:items-center">
           {/* 1. Headline + Intro */}
-          <div className="lg:col-span-6 lg:col-start-1 lg:row-start-1 lg:self-end flex flex-col gap-y-4">
+          <div className="hero-headline-col lg:col-span-6 lg:col-start-1 lg:row-start-1 lg:self-end flex flex-col gap-y-4">
             <h1
               className="font-serif text-[#1C1815] font-normal tracking-tight leading-[1.06]"
               style={{ fontSize: 'clamp(2.15rem, 4.1vw, 3.85rem)', textWrap: 'balance' } as React.CSSProperties}
@@ -463,22 +707,26 @@ export const HomePage: React.FC = () => {
 
             {/* Desktop (1024px+) */}
             <div className="hidden lg:block relative h-[490px] w-full">
-              <div className="hero-frame-main absolute top-0 left-6 right-16 bottom-12 rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-2 shadow-sm will-change-transform">
-                <CuratedImage
-                  src="/hero-image.avif"
-                  alt="Furnished living room in a Near Home apartment"
-                  containerClassName="w-full h-full rounded-lg"
-                  priority={true}
-                />
+              <div className="hero-parallax-main absolute top-0 left-6 right-16 bottom-12 will-change-transform">
+                <div className="hero-frame-main w-full h-full rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-2 shadow-sm will-change-transform">
+                  <CuratedImage
+                    src="/hero-image.avif"
+                    alt="Furnished living room in a Near Home apartment"
+                    containerClassName="w-full h-full rounded-lg"
+                    priority={true}
+                  />
+                </div>
               </div>
 
-              <div className="hero-frame-inset absolute bottom-0 right-0 w-72 h-48 rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-1.5 shadow-lg z-10 will-change-transform">
-                <CuratedImage
-                  src="/london/london2.jfif"
-                  alt="Quiet Kensington townhouse seating room"
-                  containerClassName="w-full h-full rounded-lg"
-                  priority={true}
-                />
+              <div className="hero-parallax-inset absolute bottom-0 right-0 w-72 h-48 z-10 will-change-transform">
+                <div className="hero-frame-inset w-full h-full rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-1.5 shadow-lg will-change-transform">
+                  <CuratedImage
+                    src="/london/london2.jfif"
+                    alt="Quiet Kensington townhouse seating room"
+                    containerClassName="w-full h-full rounded-lg"
+                    priority={true}
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -614,9 +862,12 @@ export const HomePage: React.FC = () => {
       {/* ================================================================== */}
       {/* FEATURED SHORT STAYS: CRISP WHITE GALLERY BAND                     */}
       {/* ================================================================== */}
-      <section className="scroll-section w-full bg-white border-t border-[#E4DFD5] py-16 sm:py-24 px-5 sm:px-10 lg:px-20">
+      <section
+        id="featured-stays"
+        className="w-full bg-white border-t border-[#E4DFD5] py-16 sm:py-24 px-5 sm:px-10 lg:px-20 overflow-x-clip"
+      >
         <div className="max-w-7xl mx-auto">
-          <div className="section-header-reveal flex flex-col sm:flex-row sm:items-end justify-between mb-10 sm:mb-12 gap-4">
+          <div className="featured-header flex flex-col sm:flex-row sm:items-end justify-between mb-10 sm:mb-12 gap-4">
             <div>
               <h2 className="font-serif text-3xl sm:text-4xl text-[#1C1815] font-normal tracking-tight">
                 Featured short stays
@@ -646,7 +897,7 @@ export const HomePage: React.FC = () => {
                     type="button"
                     onClick={() => handleSelectStay(idx)}
                     onMouseEnter={() => handleSelectStay(idx)}
-                    className={`section-stagger-item w-full text-left py-5 px-4 border-b border-[#E4DFD5] transition-colors duration-200 cursor-pointer flex items-center justify-between gap-4 ${
+                    className={`featured-row-item w-full text-left py-5 px-4 border-b border-[#E4DFD5] transition-colors duration-200 cursor-pointer flex items-center justify-between gap-4 ${
                       isSelected
                         ? 'bg-[#FAF8F5] border-l-2 border-l-[#B56A45]'
                         : 'bg-transparent hover:bg-[#FAF8F5]/60'
@@ -675,9 +926,9 @@ export const HomePage: React.FC = () => {
             {/* Right 7 Cols: Focused Animated Gallery Stage */}
             <div
               ref={stageCardRef}
-              className="section-stagger-item lg:col-span-7 bg-[#FAF8F5] border border-[#E4DFD5] rounded-xl p-4 sm:p-6"
+              className="featured-stage-card lg:col-span-7 bg-[#FAF8F5] border border-[#E4DFD5] rounded-xl p-4 sm:p-6"
             >
-              <div className="relative rounded-lg overflow-hidden bg-[#EAE5DC] aspect-[16/10]">
+              <div className="featured-stage-photo relative rounded-lg overflow-hidden bg-[#EAE5DC] aspect-[16/10]">
                 <CuratedImage
                   key={currentStageImage}
                   src={currentStageImage}
@@ -749,10 +1000,10 @@ export const HomePage: React.FC = () => {
       {/* ================================================================== */}
       <section
         id="rentals"
-        className="scroll-section w-full bg-[#F1EDE5] border-y border-[#E4DFD5] py-16 sm:py-24 px-5 sm:px-10 lg:px-20"
+        className="w-full bg-[#F1EDE5] border-y border-[#E4DFD5] py-16 sm:py-24 px-5 sm:px-10 lg:px-20 overflow-x-clip"
       >
         <div className="max-w-7xl mx-auto">
-          <div className="section-header-reveal flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-[#DFD8CB]">
+          <div className="rentals-header flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6">
             <div className="max-w-2xl">
               <h2 className="font-serif text-3xl sm:text-4xl text-[#1C1815] font-normal tracking-tight">
                 Properties for rent
@@ -771,6 +1022,7 @@ export const HomePage: React.FC = () => {
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </button>
           </div>
+          <div className="rentals-rule-draw h-px w-full bg-[#DFD8CB]" />
 
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-6">
             {rentalCities.map(city => {
@@ -780,7 +1032,7 @@ export const HomePage: React.FC = () => {
                   key={city}
                   type="button"
                   onClick={() => setSelectedRentalCity(city)}
-                  className={`px-3.5 py-2 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  className={`rentals-city-pill px-3.5 py-2 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     active
                       ? 'bg-[#1C1815] text-[#FAF8F5]'
                       : 'bg-white text-[#6B6259] border border-[#E4DFD5] hover:text-[#1C1815]'
@@ -952,12 +1204,12 @@ export const HomePage: React.FC = () => {
       {/* ================================================================== */}
       <section
         id="standards"
-        className="scroll-section w-full bg-[#FAF8F5] py-16 sm:py-24 px-5 sm:px-10 lg:px-20"
+        className="w-full bg-[#FAF8F5] py-16 sm:py-24 px-5 sm:px-10 lg:px-20 overflow-x-clip"
       >
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
           {/* Left 5 Cols: Numbered Operational Baselines */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="section-header-reveal">
+            <div className="standards-header">
               <h2 className="font-serif text-3xl sm:text-4xl text-[#1C1815] font-normal">
                 Our standards
               </h2>
@@ -967,9 +1219,9 @@ export const HomePage: React.FC = () => {
             </div>
 
             <div className="divide-y divide-[#E4DFD5] border-y border-[#E4DFD5]">
-              <div className="section-stagger-item py-4.5 flex items-baseline gap-4">
-                <span className="font-serif text-xl text-[#B56A45] tabular-nums shrink-0">01</span>
-                <div>
+              <div className="py-4.5 flex items-baseline gap-4">
+                <span className="standards-num font-serif text-xl text-[#B56A45] tabular-nums shrink-0">01</span>
+                <div className="standards-row-copy">
                   <h3 className="text-base font-semibold text-[#1C1815]">Quiet bedrooms</h3>
                   <p className="text-sm text-[#6B6259] mt-0.5 leading-relaxed">
                     Sealed double-glazed windows, solid bedroom doors, and quiet air conditioning.
@@ -977,9 +1229,9 @@ export const HomePage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="section-stagger-item py-4.5 flex items-baseline gap-4">
-                <span className="font-serif text-xl text-[#B56A45] tabular-nums shrink-0">02</span>
-                <div>
+              <div className="py-4.5 flex items-baseline gap-4">
+                <span className="standards-num font-serif text-xl text-[#B56A45] tabular-nums shrink-0">02</span>
+                <div className="standards-row-copy">
                   <h3 className="text-base font-semibold text-[#1C1815]">Dedicated fiber and solar backup</h3>
                   <p className="text-sm text-[#6B6259] mt-0.5 leading-relaxed">
                     Private fiber broadband wired to automatic inverters where grid power cuts out.
@@ -987,9 +1239,9 @@ export const HomePage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="section-stagger-item py-4.5 flex items-baseline gap-4">
-                <span className="font-serif text-xl text-[#B56A45] tabular-nums shrink-0">03</span>
-                <div>
+              <div className="py-4.5 flex items-baseline gap-4">
+                <span className="standards-num font-serif text-xl text-[#B56A45] tabular-nums shrink-0">03</span>
+                <div className="standards-row-copy">
                   <h3 className="text-base font-semibold text-[#1C1815]">Keypad arrival and direct leases</h3>
                   <p className="text-sm text-[#6B6259] mt-0.5 leading-relaxed">
                     Self check-in codes sent 24 hours ahead on short stays, and direct leases with zero broker markups.
@@ -997,9 +1249,9 @@ export const HomePage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="section-stagger-item py-4.5 flex items-baseline gap-4">
-                <span className="font-serif text-xl text-[#B56A45] tabular-nums shrink-0">04</span>
-                <div>
+              <div className="py-4.5 flex items-baseline gap-4">
+                <span className="standards-num font-serif text-xl text-[#B56A45] tabular-nums shrink-0">04</span>
+                <div className="standards-row-copy">
                   <h3 className="text-base font-semibold text-[#1C1815]">On-call maintenance</h3>
                   <p className="text-sm text-[#6B6259] mt-0.5 leading-relaxed">
                     Local technicians handle plumbing, cooling, and internet repairs directly.
@@ -1010,7 +1262,7 @@ export const HomePage: React.FC = () => {
           </div>
 
           {/* Right 7 Cols: Stone-Toned Inspection Dossier */}
-          <div className="section-stagger-item lg:col-span-7 bg-[#F1EDE5] border border-[#DFD8CB] rounded-xl p-5 sm:p-8">
+          <div className="standards-dossier lg:col-span-7 bg-[#F1EDE5] border border-[#DFD8CB] rounded-xl p-5 sm:p-8">
             <div className="mb-6">
               <h3 className="font-serif text-2xl text-[#1C1815] font-normal">
                 In-person inspection checklist
@@ -1048,7 +1300,7 @@ export const HomePage: React.FC = () => {
                 {activeAudit.checks.map(check => (
                   <div
                     key={check}
-                    className="flex items-start gap-3 text-sm text-[#1C1815] bg-white/80 border border-[#E4DFD5] rounded-lg px-4 py-3"
+                    className="standards-check-row flex items-start gap-3 text-sm text-[#1C1815] bg-white/80 border border-[#E4DFD5] rounded-lg px-4 py-3"
                   >
                     <CheckCircle className="w-4 h-4 text-[#2D5A46] shrink-0 mt-0.5" />
                     <span>{check}</span>
@@ -1065,10 +1317,10 @@ export const HomePage: React.FC = () => {
       {/* ================================================================== */}
       <section
         id="reviews"
-        className="scroll-section w-full bg-white border-y border-[#E4DFD5] py-16 sm:py-24 px-5 sm:px-10 lg:px-20"
+        className="w-full bg-white border-y border-[#E4DFD5] py-16 sm:py-24 px-5 sm:px-10 lg:px-20 overflow-x-clip"
       >
         <div className="max-w-7xl mx-auto">
-          <div className="section-header-reveal flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-8 border-b border-[#E4DFD5]">
+          <div className="reviews-header flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-8">
             <h2 className="font-serif text-3xl sm:text-4xl text-[#1C1815] font-normal max-w-xl">
               Feedback from guests and tenants
             </h2>
@@ -1076,18 +1328,19 @@ export const HomePage: React.FC = () => {
               Notes shared after week-long work trips and multi-month residential leases.
             </p>
           </div>
+          <div className="reviews-rule-draw h-px w-full bg-[#E4DFD5]" />
 
           <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#E4DFD5]">
             {testimonials.map((t, idx) => (
               <blockquote
                 key={idx}
-                className="section-stagger-item py-8 md:py-10 md:px-8 first:md:pl-0 last:md:pr-0 flex flex-col justify-between gap-8"
+                className="py-8 md:py-10 md:px-8 first:md:pl-0 last:md:pr-0 flex flex-col justify-between gap-8"
               >
-                <p className="font-serif text-lg sm:text-xl text-[#1C1815] leading-relaxed font-normal">
+                <p className="review-quote-text font-serif text-lg sm:text-xl text-[#1C1815] leading-relaxed font-normal">
                   “{t.quote}”
                 </p>
 
-                <footer>
+                <footer className="review-quote-author">
                   <div className="text-sm font-semibold text-[#1C1815]">{t.author}</div>
                   <div className="text-xs text-[#6B6259] mt-0.5">
                     {t.role} · {t.stay}
@@ -1104,10 +1357,10 @@ export const HomePage: React.FC = () => {
       {/* ================================================================== */}
       <section
         id="faq"
-        className="scroll-section w-full bg-[#FAF8F5] py-16 sm:py-24 px-5 sm:px-10 lg:px-20"
+        className="w-full bg-[#FAF8F5] py-16 sm:py-24 px-5 sm:px-10 lg:px-20 overflow-x-clip"
       >
         <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
-          <div className="section-header-reveal lg:col-span-4 space-y-4">
+          <div className="faq-intro-col lg:col-span-4 lg:sticky lg:top-28 space-y-4">
             <h2 className="font-serif text-3xl sm:text-4xl text-[#1C1815] font-normal">
               Common questions
             </h2>
@@ -1128,7 +1381,7 @@ export const HomePage: React.FC = () => {
             {homeFaqs.map((faq, idx) => {
               const isOpen = expandedFaq === idx;
               return (
-                <div key={idx} className="section-stagger-item">
+                <div key={idx} className="faq-row-item">
                   <button
                     type="button"
                     onClick={() => setExpandedFaq(isOpen ? null : idx)}
