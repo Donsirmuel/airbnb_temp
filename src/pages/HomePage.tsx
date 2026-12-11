@@ -170,9 +170,11 @@ export const HomePage: React.FC = () => {
     const heroVisualMobile = document.querySelector('.hero-visual-mobile');
     const heroVisualTablet = document.querySelector('.hero-visual-tablet');
     const heroFrameMain = document.querySelector('.hero-frame-main');
+    const heroFrameTopRight = document.querySelector('.hero-frame-top-right');
+    const heroFrameBottomRight = document.querySelector('.hero-frame-bottom-right');
     const heroFrameInset = document.querySelector('.hero-frame-inset');
 
-    const tl = gsap.timeline({ defaults: { ease: 'power3.out' }, delay: 0.05 });
+    const tl = gsap.timeline({ defaults: { ease: 'power3.out' }, delay: 0.04 });
 
     if (heroLines.length > 0) {
       tl.fromTo(
@@ -190,37 +192,79 @@ export const HomePage: React.FC = () => {
     if (heroVisualTablet) {
       tl.fromTo(heroVisualTablet, { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, '-=0.45');
     }
-    if (heroSearchBar) {
-      tl.fromTo(heroSearchBar, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.65 }, '-=0.45');
-    }
     if (heroFrameMain) {
       tl.fromTo(
         heroFrameMain,
-        { opacity: 0, y: 24, scale: 1.03 },
-        { opacity: 1, y: 0, scale: 1, duration: 0.9, clearProps: 'transform' },
-        0.12
+        { opacity: 0, y: 26, scale: 1.03 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.85, clearProps: 'transform' },
+        0.1
+      );
+    }
+    if (heroFrameTopRight) {
+      tl.fromTo(
+        heroFrameTopRight,
+        { opacity: 0, x: 20, y: -18, scale: 0.97 },
+        { opacity: 1, x: 0, y: 0, scale: 1, duration: 0.75, clearProps: 'transform' },
+        0.2
+      );
+    }
+    if (heroFrameBottomRight) {
+      tl.fromTo(
+        heroFrameBottomRight,
+        { opacity: 0, x: 20, y: 22, scale: 0.97 },
+        { opacity: 1, x: 0, y: 0, scale: 1, duration: 0.75, clearProps: 'transform' },
+        0.28
       );
     }
     if (heroFrameInset) {
       tl.fromTo(
         heroFrameInset,
-        { opacity: 0, x: -20, y: 20, scale: 0.96 },
-        { opacity: 1, x: 0, y: 0, scale: 1, duration: 0.85, clearProps: 'transform' },
-        0.32
+        { opacity: 0, x: -16, y: 24, scale: 0.95 },
+        { opacity: 1, x: 0, y: 0, scale: 1, duration: 0.8, clearProps: 'transform' },
+        0.38
       );
     }
+    if (heroSearchBar) {
+      tl.fromTo(heroSearchBar, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.65 }, 0.3);
+    }
 
-    // Continuous scroll-scrubbed depth on desktop hero frames
+    // Continuous scroll-scrubbed depth across all 4 desktop hero frames
     const mm = gsap.matchMedia();
     mm.add('(min-width: 1024px)', () => {
       const heroSec = document.getElementById('hero-section');
       const parallaxMain = document.querySelector('.hero-parallax-main');
+      const parallaxTopRight = document.querySelector('.hero-parallax-top-right');
+      const parallaxBottomRight = document.querySelector('.hero-parallax-bottom-right');
       const parallaxInset = document.querySelector('.hero-parallax-inset');
       const heroCopy = document.querySelector('.hero-headline-col');
 
       if (heroSec && parallaxMain) {
         gsap.to(parallaxMain, {
-          y: -26,
+          y: -24,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: heroSec,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 0.9,
+          },
+        });
+      }
+      if (heroSec && parallaxTopRight) {
+        gsap.to(parallaxTopRight, {
+          y: -44,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: heroSec,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 0.9,
+          },
+        });
+      }
+      if (heroSec && parallaxBottomRight) {
+        gsap.to(parallaxBottomRight, {
+          y: -14,
           ease: 'none',
           scrollTrigger: {
             trigger: heroSec,
@@ -232,7 +276,7 @@ export const HomePage: React.FC = () => {
       }
       if (heroSec && parallaxInset) {
         gsap.to(parallaxInset, {
-          y: -64,
+          y: -62,
           ease: 'none',
           scrollTrigger: {
             trigger: heroSec,
@@ -244,7 +288,7 @@ export const HomePage: React.FC = () => {
       }
       if (heroSec && heroCopy) {
         gsap.to(heroCopy, {
-          y: 20,
+          y: 18,
           ease: 'none',
           scrollTrigger: {
             trigger: heroSec,
@@ -630,24 +674,34 @@ export const HomePage: React.FC = () => {
 
   const activeAudit = INSPECTION_AUDITS[activeStandardTab];
 
+  const formatCompactDate = (isoDate: string) => {
+    if (!isoDate) return '';
+    const [year, month, day] = isoDate.split('-').map(Number);
+    if (!year || !month || !day) return isoDate;
+    return new Date(year, month - 1, day).toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+    });
+  };
+
   return (
     <div ref={homeRef} className="w-full bg-[#FAF8F5] text-[#1C1815]">
       <DatePickerModal isOpen={datePickerOpen} onClose={() => setDatePickerOpen(false)} />
       <RentalInquiryModal rental={activeRentalDrawer} onClose={() => setActiveRentalDrawer(null)} />
 
       {/* ================================================================== */}
-      {/* HERO: RESPONSIVE MOBILE, TABLET & DESKTOP COMPOSITION              */}
+      {/* HERO: RESPONSIVE MOBILE, TABLET & 4-FRAME DESKTOP COMPOSITION      */}
       {/* ================================================================== */}
       <section
         id="hero-section"
-        className="w-full max-w-7xl mx-auto px-5 sm:px-10 lg:px-20 pt-8 sm:pt-12 lg:pt-16 pb-14 sm:pb-20 lg:pb-24"
+        className="w-full max-w-7xl mx-auto px-5 sm:px-10 lg:px-14 xl:px-20 pt-6 sm:pt-10 lg:pt-12 pb-12 sm:pb-16 lg:pb-20"
       >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-y-6 sm:gap-y-8 lg:gap-x-14 lg:gap-y-7 items-start lg:items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-y-7 sm:gap-y-9 lg:gap-x-10 xl:gap-x-14 lg:gap-y-8 items-center">
           {/* 1. Headline + Intro */}
-          <div className="hero-headline-col lg:col-span-6 lg:col-start-1 lg:row-start-1 lg:self-end flex flex-col gap-y-4">
+          <div className="hero-headline-col lg:col-span-6 lg:col-start-1 lg:row-start-1 flex flex-col gap-y-4 sm:gap-y-5">
             <h1
-              className="font-serif text-[#1C1815] font-normal tracking-tight leading-[1.06]"
-              style={{ fontSize: 'clamp(2.15rem, 4.1vw, 3.85rem)', textWrap: 'balance' } as React.CSSProperties}
+              className="font-serif text-[#1C1815] font-normal tracking-tight leading-[1.07] max-w-xl"
+              style={{ fontSize: 'clamp(2.05rem, 3.05vw, 3.05rem)', textWrap: 'balance' } as React.CSSProperties}
             >
               <span className="block overflow-hidden py-0.5">
                 <span className="hero-title-line block">Furnished homes for</span>
@@ -657,82 +711,134 @@ export const HomePage: React.FC = () => {
               </span>
             </h1>
 
-            <p className="hero-subtext text-sm sm:text-base text-[#6B6259] max-w-lg leading-relaxed">
+            <p className="hero-subtext text-sm sm:text-base text-[#6B6259] max-w-md leading-relaxed">
               Apartments and townhouses across ten cities, checked in person for quiet bedrooms, tested fiber internet, and steady power.
             </p>
           </div>
 
-          {/* 2. Responsive Photo Showcase */}
-          <div className="lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:row-span-2">
+          {/* 2. Responsive Multi-Frame Photo Showcase */}
+          <div className="lg:col-span-6 lg:col-start-7 lg:row-start-1">
             {/* Mobile (< 640px) */}
             <div className="sm:hidden hero-visual-mobile relative pb-6 pr-3">
               <div className="rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-1.5 shadow-xs">
                 <CuratedImage
                   src="/hero-image.avif"
                   alt="Furnished living room in a Near Home apartment"
-                  aspectRatio="16/10"
-                  className="rounded-lg"
+                  aspectRatio="video"
+                  containerClassName="w-full rounded-lg"
                   priority={true}
                 />
               </div>
               <div className="absolute bottom-0 right-0 w-32 h-24 rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-1 shadow-md">
-                <CuratedImage
-                  src="/london/london2.jfif"
-                  alt="Quiet Kensington townhouse seating room"
-                  containerClassName="w-full h-full rounded-lg"
-                  priority={true}
-                />
-              </div>
-            </div>
-
-            {/* Tablet (640px - 1023px) */}
-            <div className="hidden sm:grid lg:hidden hero-visual-tablet grid-cols-12 gap-4 h-[300px] md:h-[340px]">
-              <div className="col-span-8 rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-1.5 shadow-xs h-full">
-                <CuratedImage
-                  src="/hero-image.avif"
-                  alt="Furnished living room in a Near Home apartment"
-                  containerClassName="w-full h-full rounded-lg"
-                  priority={true}
-                />
-              </div>
-              <div className="col-span-4 rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-1.5 shadow-xs h-full">
-                <CuratedImage
-                  src="/london/london2.jfif"
-                  alt="Quiet Kensington townhouse seating room"
-                  containerClassName="w-full h-full rounded-lg"
-                  priority={true}
-                />
-              </div>
-            </div>
-
-            {/* Desktop (1024px+) */}
-            <div className="hidden lg:block relative h-[490px] w-full">
-              <div className="hero-parallax-main absolute top-0 left-6 right-16 bottom-12 will-change-transform">
-                <div className="hero-frame-main w-full h-full rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-2 shadow-sm will-change-transform">
+                <div className="relative w-full h-full rounded-lg overflow-hidden">
                   <CuratedImage
-                    src="/hero-image.avif"
-                    alt="Furnished living room in a Near Home apartment"
-                    containerClassName="w-full h-full rounded-lg"
+                    src="/london/london2.jfif"
+                    alt="Quiet Kensington townhouse exterior"
+                    containerClassName="absolute inset-0 w-full h-full"
                     priority={true}
                   />
                 </div>
               </div>
+            </div>
 
-              <div className="hero-parallax-inset absolute bottom-0 right-0 w-72 h-48 z-10 will-change-transform">
-                <div className="hero-frame-inset w-full h-full rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-1.5 shadow-lg will-change-transform">
+            {/* Tablet (640px - 1023px): Balanced 3-Frame Gallery */}
+            <div className="hidden sm:grid lg:hidden hero-visual-tablet grid-cols-12 gap-3.5 h-[300px] md:h-[340px] min-h-0 overflow-hidden">
+              <div className="col-span-7 h-full min-h-0 rounded-xl border border-[#E4DFD5] bg-white p-1.5 shadow-xs">
+                <div className="relative w-full h-full rounded-lg overflow-hidden">
                   <CuratedImage
-                    src="/london/london2.jfif"
-                    alt="Quiet Kensington townhouse seating room"
-                    containerClassName="w-full h-full rounded-lg"
+                    src="/hero-image.avif"
+                    alt="Furnished living room in a Near Home apartment"
+                    containerClassName="absolute inset-0 w-full h-full"
                     priority={true}
                   />
+                </div>
+              </div>
+              <div className="col-span-5 grid grid-rows-2 gap-3.5 h-full min-h-0">
+                <div className="h-full min-h-0 rounded-xl border border-[#E4DFD5] bg-white p-1.5 shadow-xs">
+                  <div className="relative w-full h-full rounded-lg overflow-hidden">
+                    <CuratedImage
+                      src="/cape%20town/cape1.jfif"
+                      alt="Light-wood living room overlooking Camps Bay"
+                      containerClassName="absolute inset-0 w-full h-full"
+                      priority={true}
+                    />
+                  </div>
+                </div>
+                <div className="h-full min-h-0 rounded-xl border border-[#E4DFD5] bg-white p-1.5 shadow-xs">
+                  <div className="relative w-full h-full rounded-lg overflow-hidden">
+                    <CuratedImage
+                      src="/london/london2.jfif"
+                      alt="Brick Kensington townhouse residence"
+                      containerClassName="absolute inset-0 w-full h-full"
+                      priority={true}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Desktop (1024px+): 4-Frame Staggered Architectural Collage */}
+            <div className="hidden lg:block relative h-[410px] xl:h-[445px] w-full">
+              {/* Frame 1: Left Primary Interior */}
+              <div className="hero-parallax-main absolute top-3 left-0 w-[58%] h-[78%] z-10 will-change-transform">
+                <div className="hero-frame-main w-full h-full rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-1.5 shadow-sm will-change-transform">
+                  <div className="relative w-full h-full rounded-lg overflow-hidden">
+                    <CuratedImage
+                      src="/hero-image.avif"
+                      alt="Sunlit living room in a Near Home apartment"
+                      containerClassName="absolute inset-0 w-full h-full"
+                      priority={true}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Frame 2: Top-Right Coastal Apartment */}
+              <div className="hero-parallax-top-right absolute top-0 right-0 w-[39%] h-[47%] z-10 will-change-transform">
+                <div className="hero-frame-top-right w-full h-full rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-1.5 shadow-xs will-change-transform">
+                  <div className="relative w-full h-full rounded-lg overflow-hidden">
+                    <CuratedImage
+                      src="/cape%20town/cape1.jfif"
+                      alt="Light-wood oceanfront room in Cape Town"
+                      containerClassName="absolute inset-0 w-full h-full"
+                      priority={true}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Frame 3: Bottom-Right Townhouse Dining & Desk */}
+              <div className="hero-parallax-bottom-right absolute bottom-4 right-0 w-[39%] h-[44%] z-10 will-change-transform">
+                <div className="hero-frame-bottom-right w-full h-full rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-1.5 shadow-xs will-change-transform">
+                  <div className="relative w-full h-full rounded-lg overflow-hidden">
+                    <CuratedImage
+                      src="/london/london1.jfif"
+                      alt="Oak-floored Kensington townhouse room"
+                      containerClassName="absolute inset-0 w-full h-full"
+                      priority={true}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Frame 4: Foreground Exterior Bridge */}
+              <div className="hero-parallax-inset absolute bottom-0 left-[21%] w-[44%] h-[33%] z-20 will-change-transform">
+                <div className="hero-frame-inset w-full h-full rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-1.5 shadow-lg will-change-transform">
+                  <div className="relative w-full h-full rounded-lg overflow-hidden">
+                    <CuratedImage
+                      src="/london/london2.jfif"
+                      alt="Quiet Kensington townhouse exterior"
+                      containerClassName="absolute inset-0 w-full h-full"
+                      priority={true}
+                    />
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* 3. Dual-Intent Search Module */}
-          <div className="lg:col-span-6 lg:col-start-1 lg:row-start-2 lg:self-start hero-search-bar w-full">
+          {/* 3. Spacious Full-Width Dual-Intent Search Module */}
+          <div className="lg:col-span-12 lg:row-start-2 hero-search-bar w-full">
             <div className="inline-flex items-center p-1 rounded-lg bg-[#F1EDE5] border border-[#E4DFD5] mb-3">
               <button
                 type="button"
@@ -760,67 +866,73 @@ export const HomePage: React.FC = () => {
 
             <form
               onSubmit={handleHeroSearchSubmit}
-              className="bg-white border border-[#E4DFD5] rounded-xl p-3 sm:p-2.5 grid grid-cols-2 sm:grid-cols-12 gap-2.5 sm:gap-2 items-center shadow-sm"
+              className="bg-white border border-[#E4DFD5] rounded-xl p-3 sm:p-2.5 grid grid-cols-2 md:grid-cols-12 gap-2.5 md:gap-0 items-center shadow-sm"
             >
-              <div className="col-span-2 sm:col-span-4 px-3 py-2 border-b sm:border-b-0 sm:border-r border-[#E4DFD5]">
+              <div className="col-span-2 md:col-span-3 px-3.5 py-2 border-b md:border-b-0 md:border-r border-[#E4DFD5]">
                 <label className="text-xs font-medium text-[#6B6259] block">
                   {heroIntent === 'stays' ? 'Destination' : 'City'}
                 </label>
-                <select
-                  value={searchParams.destination}
-                  onChange={e => updateSearchParam('destination', e.target.value)}
-                  className="w-full bg-transparent text-sm text-[#1C1815] font-medium focus:outline-none mt-0.5 cursor-pointer"
-                >
-                  <option value="all">All 10 cities</option>
-                  <option value="Lagos">Lagos</option>
-                  <option value="Abuja">Abuja</option>
-                  <option value="London">London</option>
-                  <option value="New York">New York</option>
-                  <option value="Cape Town">Cape Town</option>
-                  <option value="Dubai">Dubai</option>
-                  <option value="Kyoto">Kyoto</option>
-                  <option value="Cairo">Cairo</option>
-                  <option value="Brisbane">Brisbane</option>
-                  <option value="Highlands">Highlands</option>
-                </select>
+                <div className="relative mt-0.5">
+                  <select
+                    value={searchParams.destination}
+                    onChange={e => updateSearchParam('destination', e.target.value)}
+                    className="w-full appearance-none bg-transparent pr-6 text-sm text-[#1C1815] font-medium focus:outline-none cursor-pointer"
+                  >
+                    <option value="all">All 10 cities</option>
+                    <option value="Lagos">Lagos</option>
+                    <option value="Abuja">Abuja</option>
+                    <option value="London">London</option>
+                    <option value="New York">New York</option>
+                    <option value="Cape Town">Cape Town</option>
+                    <option value="Dubai">Dubai</option>
+                    <option value="Kyoto">Kyoto</option>
+                    <option value="Cairo">Cairo</option>
+                    <option value="Brisbane">Brisbane</option>
+                    <option value="Highlands">Highlands</option>
+                  </select>
+                  <ChevronDown className="w-4 h-4 text-[#6B6259] pointer-events-none absolute right-0 top-1/2 -translate-y-1/2" />
+                </div>
               </div>
 
               {heroIntent === 'stays' ? (
                 <div
                   onClick={() => setDatePickerOpen(true)}
-                  className="col-span-1 sm:col-span-4 px-3 py-2 border-r border-[#E4DFD5] cursor-pointer hover:bg-[#FAF8F5] rounded-lg transition-colors"
+                  className="col-span-2 sm:col-span-1 md:col-span-4 px-3.5 py-2 border-b sm:border-b-0 sm:border-r border-[#E4DFD5] cursor-pointer hover:bg-[#FAF8F5] rounded-lg md:rounded-none transition-colors"
                 >
                   <label className="text-xs font-medium text-[#6B6259] block">Dates</label>
-                  <div className="flex items-center justify-between mt-0.5 text-sm text-[#1C1815] font-medium tabular-nums">
-                    <span className="truncate">
-                      {searchParams.checkIn} to {searchParams.checkOut}
+                  <div className="flex items-center justify-between mt-0.5 text-sm text-[#1C1815] font-medium tabular-nums gap-2">
+                    <span className="whitespace-nowrap">
+                      {formatCompactDate(searchParams.checkIn)} – {formatCompactDate(searchParams.checkOut)}
                     </span>
-                    <CalendarIcon className="w-4 h-4 text-[#6B6259] shrink-0 ml-1" />
+                    <CalendarIcon className="w-4 h-4 text-[#6B6259] shrink-0" />
                   </div>
                 </div>
               ) : (
-                <div className="col-span-1 sm:col-span-4 px-3 py-2 border-r border-[#E4DFD5]">
+                <div className="col-span-2 sm:col-span-1 md:col-span-4 px-3.5 py-2 border-b sm:border-b-0 sm:border-r border-[#E4DFD5]">
                   <label className="text-xs font-medium text-[#6B6259] block">Lease length</label>
-                  <select
-                    value={rentalLeaseLength}
-                    onChange={e => setRentalLeaseLength(e.target.value)}
-                    className="w-full bg-transparent text-sm text-[#1C1815] font-medium focus:outline-none mt-0.5 cursor-pointer"
-                  >
-                    <option value="6 months">6 months</option>
-                    <option value="12 months">12 months</option>
-                    <option value="24 months">24 months</option>
-                  </select>
+                  <div className="relative mt-0.5">
+                    <select
+                      value={rentalLeaseLength}
+                      onChange={e => setRentalLeaseLength(e.target.value)}
+                      className="w-full appearance-none bg-transparent pr-6 text-sm text-[#1C1815] font-medium focus:outline-none cursor-pointer"
+                    >
+                      <option value="6 months">6 months</option>
+                      <option value="12 months">12 months</option>
+                      <option value="24 months">24 months</option>
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-[#6B6259] pointer-events-none absolute right-0 top-1/2 -translate-y-1/2" />
+                  </div>
                 </div>
               )}
 
               {heroIntent === 'stays' ? (
-                <div className="col-span-1 sm:col-span-2 px-3 py-2">
+                <div className="col-span-2 sm:col-span-1 md:col-span-3 px-3.5 py-2">
                   <label className="text-xs font-medium text-[#6B6259] block">Guests</label>
-                  <div className="flex items-center justify-between mt-0.5">
+                  <div className="relative mt-0.5">
                     <select
                       value={searchParams.guests}
                       onChange={e => updateSearchParam('guests', Number(e.target.value))}
-                      className="w-full bg-transparent text-sm text-[#1C1815] font-medium focus:outline-none cursor-pointer"
+                      className="w-full appearance-none bg-transparent pr-7 text-sm text-[#1C1815] font-medium focus:outline-none cursor-pointer"
                     >
                       <option value={1}>1 guest</option>
                       <option value={2}>2 guests</option>
@@ -828,32 +940,37 @@ export const HomePage: React.FC = () => {
                       <option value={4}>4 guests</option>
                       <option value={6}>6 guests</option>
                     </select>
-                    <Users className="w-4 h-4 text-[#6B6259] shrink-0 ml-1 hidden sm:block" />
+                    <Users className="w-4 h-4 text-[#6B6259] pointer-events-none absolute right-0 top-1/2 -translate-y-1/2" />
                   </div>
                 </div>
               ) : (
-                <div className="col-span-1 sm:col-span-2 px-3 py-2">
+                <div className="col-span-2 sm:col-span-1 md:col-span-3 px-3.5 py-2">
                   <label className="text-xs font-medium text-[#6B6259] block">Bedrooms</label>
-                  <select
-                    value={rentalBedroomsFilter}
-                    onChange={e => setRentalBedroomsFilter(e.target.value)}
-                    className="w-full bg-transparent text-sm text-[#1C1815] font-medium focus:outline-none mt-0.5 cursor-pointer"
-                  >
-                    <option value="all">Any</option>
-                    <option value="1+">1+ bed</option>
-                    <option value="2+">2+ beds</option>
-                    <option value="3+">3+ beds</option>
-                  </select>
+                  <div className="relative mt-0.5">
+                    <select
+                      value={rentalBedroomsFilter}
+                      onChange={e => setRentalBedroomsFilter(e.target.value)}
+                      className="w-full appearance-none bg-transparent pr-6 text-sm text-[#1C1815] font-medium focus:outline-none cursor-pointer"
+                    >
+                      <option value="all">Any bedroom count</option>
+                      <option value="1+">1+ bedrooms</option>
+                      <option value="2+">2+ bedrooms</option>
+                      <option value="3+">3+ bedrooms</option>
+                    </select>
+                    <ChevronDown className="w-4 h-4 text-[#6B6259] pointer-events-none absolute right-0 top-1/2 -translate-y-1/2" />
+                  </div>
                 </div>
               )}
 
-              <button
-                type="submit"
-                className="col-span-2 sm:col-span-2 w-full h-full min-h-[46px] bg-[#1C1815] hover:bg-[#332C26] text-[#FAF8F5] font-medium text-sm px-4 rounded-lg flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <Search className="w-4 h-4 shrink-0" />
-                <span>{heroIntent === 'stays' ? 'Search' : 'Find'}</span>
-              </button>
+              <div className="col-span-2 md:col-span-2 md:pl-2">
+                <button
+                  type="submit"
+                  className="w-full min-h-[48px] bg-[#1C1815] hover:bg-[#332C26] text-[#FAF8F5] font-medium text-sm px-5 rounded-lg flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Search className="w-4 h-4 shrink-0" />
+                  <span>{heroIntent === 'stays' ? 'Search' : 'Find homes'}</span>
+                </button>
+              </div>
             </form>
           </div>
         </div>

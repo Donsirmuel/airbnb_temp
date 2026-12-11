@@ -47,6 +47,10 @@ export const CuratedImage: React.FC<CuratedImageProps> = ({
 
   const isPositioned = containerClassName.includes('absolute') || containerClassName.includes('fixed');
   const positionClass = isPositioned ? '' : 'relative';
+  const fillContainer =
+    aspectRatio !== 'auto' ||
+    containerClassName.includes('h-full') ||
+    containerClassName.includes('inset-0');
 
   return (
     <div
@@ -70,7 +74,7 @@ export const CuratedImage: React.FC<CuratedImageProps> = ({
         referrerPolicy="no-referrer"
         onLoad={handleImageLoad}
         onError={handleImageError}
-        className={`w-full h-full object-cover transition-all duration-700 ease-out ${
+        className={`${fillContainer ? 'absolute inset-0 ' : ''}w-full h-full object-cover transition-all duration-700 ease-out ${
           isLoaded ? 'opacity-100 scale-100 filter-none' : 'opacity-0 scale-105 filter blur-xs'
         } ${className}`}
       />
