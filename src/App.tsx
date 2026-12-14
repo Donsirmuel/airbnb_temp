@@ -18,6 +18,7 @@ if (typeof window !== 'undefined') {
 const AppRouter: React.FC = () => {
   const { currentRoute } = useBooking();
   const pageContainerRef = useRef<HTMLDivElement>(null);
+  const isInitialMountRef = useRef(true);
 
   // Route Entrance Transition Lifecycle with instant top-of-page reset
   useLayoutEffect(() => {
@@ -30,16 +31,24 @@ const AppRouter: React.FC = () => {
     const container = pageContainerRef.current;
     if (!container) return;
 
-    // Kill any active in-flight tweens on the container before starting entrance
+    // On initial load/reload, keep wrapper at opacity 1 so hero motion design plays unobscured from frame 0
+    if (isInitialMountRef.current) {
+      isInitialMountRef.current = false;
+      gsap.set(container, { clearProps: 'all' });
+      ScrollTrigger.refresh();
+      return;
+    }
+
+    // Kill any active in-flight tweens on the container before starting route transition
     gsap.killTweensOf(container);
 
-    // Pure fade entrance to ensure no CSS transforms break descendant position:fixed/ScrollTrigger pinning
+    // Pure fade entrance on subsequent route transitions
     const entranceTween = gsap.fromTo(
       container,
       { opacity: 0 },
       {
         opacity: 1,
-        duration: 0.35,
+        duration: 0.32,
         ease: 'power2.out',
         clearProps: 'all',
         onComplete: () => {

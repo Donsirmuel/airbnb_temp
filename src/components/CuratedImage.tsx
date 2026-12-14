@@ -7,6 +7,7 @@ interface CuratedImageProps {
   containerClassName?: string;
   aspectRatio?: 'video' | 'square' | 'portrait' | 'tall' | 'wide' | 'auto';
   priority?: boolean;
+  instant?: boolean;
   onLoad?: () => void;
 }
 
@@ -19,9 +20,10 @@ export const CuratedImage: React.FC<CuratedImageProps> = ({
   containerClassName = '',
   aspectRatio = 'auto',
   priority = false,
+  instant = false,
   onLoad,
 }) => {
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [isLoaded, setIsLoaded] = useState(instant);
   const [hasError, setHasError] = useState(false);
 
   const aspectClass = {
@@ -57,25 +59,31 @@ export const CuratedImage: React.FC<CuratedImageProps> = ({
       className={`${positionClass} overflow-hidden bg-[#EAE5DC] ${aspectClass} ${containerClassName}`.trim()}
     >
       {/* Subtle warm stone shimmer skeleton while loading */}
-      <div
-        className={`absolute inset-0 z-0 bg-gradient-to-tr from-[#E6E0D5] via-[#EFEBE3] to-[#E2DBD0] transition-opacity duration-700 ease-out ${
-          isLoaded ? 'opacity-0 pointer-events-none' : 'opacity-100'
-        }`}
-      >
-        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/35 to-transparent animate-pulse" />
-      </div>
+      {!instant && (
+        <div
+          className={`absolute inset-0 z-0 bg-gradient-to-tr from-[#E6E0D5] via-[#EFEBE3] to-[#E2DBD0] transition-opacity duration-700 ease-out ${
+            isLoaded ? 'opacity-0 pointer-events-none' : 'opacity-100'
+          }`}
+        >
+          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/35 to-transparent animate-pulse" />
+        </div>
+      )}
 
       {/* Target Image */}
       <img
         src={activeSrc}
         alt={alt}
         loading={priority ? 'eager' : 'lazy'}
-        decoding="async"
+        decoding={instant ? 'sync' : 'async'}
         referrerPolicy="no-referrer"
         onLoad={handleImageLoad}
         onError={handleImageError}
-        className={`${fillContainer ? 'absolute inset-0 ' : ''}w-full h-full object-cover transition-all duration-700 ease-out ${
-          isLoaded ? 'opacity-100 scale-100 filter-none' : 'opacity-0 scale-105 filter blur-xs'
+        className={`${fillContainer ? 'absolute inset-0 ' : ''}w-full h-full object-cover ${
+          instant
+            ? 'opacity-100 scale-100 filter-none'
+            : `transition-all duration-700 ease-out ${
+                isLoaded ? 'opacity-100 scale-100 filter-none' : 'opacity-0 scale-105 filter blur-xs'
+              }`
         } ${className}`}
       />
     </div>

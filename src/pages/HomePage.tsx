@@ -18,6 +18,16 @@ import { RentalInquiryModal } from '../components/RentalInquiryModal';
 import { CuratedImage } from '../components/CuratedImage';
 import { ListingIntent, Property, RentalProperty } from '../types';
 import { useScrollAnimation, gsap } from '../hooks/useScrollAnimation';
+import { CustomEase } from 'gsap/CustomEase';
+
+if (typeof window !== 'undefined') {
+  gsap.registerPlugin(CustomEase);
+  CustomEase.create('motionWhip', 'M0,0 C0.12,0.92 0.24,1 1,1');
+  CustomEase.create(
+    'motionBob',
+    'M0,0 C0.14,0.96 0.25,1.12 0.45,1.035 0.64,0.96 0.78,1.016 0.9,1 0.96,0.996 1,1 1,1'
+  );
+}
 
 type StandardTab = 'acoustics' | 'connectivity' | 'sleep' | 'climate' | 'culinary';
 
@@ -163,158 +173,421 @@ export const HomePage: React.FC = () => {
 
     if (prefersReducedMotion) return;
 
-    // 1. Hero Entrance + Scroll-Linked Depth across viewports
+    // 1. Hero Entrance + Motion-Designer 4-Axis Convergence + Cursor Depth + Scroll Spread
     const heroLines = document.querySelectorAll('.hero-title-line');
     const heroSubtext = document.querySelector('.hero-subtext');
     const heroSearchBar = document.querySelector('.hero-search-bar');
     const heroVisualMobile = document.querySelector('.hero-visual-mobile');
 
-    const tl = gsap.timeline({ defaults: { ease: 'power3.out' }, delay: 0.04 });
+    const tl = gsap.timeline({ defaults: { ease: 'motionWhip' }, delay: 0.02 });
 
     if (heroLines.length > 0) {
       tl.fromTo(
         heroLines,
-        { yPercent: 105, opacity: 0 },
-        { yPercent: 0, opacity: 1, duration: 0.78, stagger: 0.09, ease: 'power4.out' }
+        { yPercent: 108, opacity: 0 },
+        { yPercent: 0, opacity: 1, duration: 0.72, stagger: 0.08, ease: 'motionWhip' }
       );
     }
     if (heroSubtext) {
       tl.fromTo(heroSubtext, { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55 }, '-=0.45');
     }
     if (heroVisualMobile) {
-      tl.fromTo(heroVisualMobile, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.65 }, '-=0.4');
+      tl.fromTo(heroVisualMobile, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, '-=0.4');
     }
     if (heroSearchBar) {
-      tl.fromTo(heroSearchBar, { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, 0.25);
+      tl.fromTo(heroSearchBar, { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6 }, 0.24);
     }
 
-    // Responsive Non-Mobile Dramatic Directional Hero Animations
     const mm = gsap.matchMedia();
 
-    // Tablet (640px - 1023px): Bottom, Top & Right directional bob into place
+    // Tablet (640px - 1023px): Dual-layer 3D CustomEase Directional Convergence (Bottom, Top, Right)
     mm.add('(min-width: 640px) and (max-width: 1023px)', () => {
       const tLeft = document.querySelector('.hero-tablet-left');
-      const tTopRight = document.querySelector('.hero-tablet-top-right');
-      const tBottomRight = document.querySelector('.hero-tablet-bottom-right');
+      const tShutterLeft = document.querySelector('.hero-tablet-shutter-left');
+      const tZoomLeft = document.querySelector('.hero-tablet-zoom-left');
 
-      const tabletTl = gsap.timeline({ delay: 0.08 });
+      const tTopRight = document.querySelector('.hero-tablet-top-right');
+      const tShutterTopRight = document.querySelector('.hero-tablet-shutter-top-right');
+      const tZoomTopRight = document.querySelector('.hero-tablet-zoom-top-right');
+
+      const tBottomRight = document.querySelector('.hero-tablet-bottom-right');
+      const tShutterBottomRight = document.querySelector('.hero-tablet-shutter-bottom-right');
+      const tZoomBottomRight = document.querySelector('.hero-tablet-zoom-bottom-right');
+
+      const tabletTl = gsap.timeline({ delay: 0.04 });
+
+      // 1. Left tall frame: surges from bottom + upward aperture wipe
       if (tLeft) {
         tabletTl.fromTo(
           tLeft,
-          { opacity: 0, y: 120, scale: 0.92, rotation: -1.5 },
-          { opacity: 1, y: 0, scale: 1, rotation: 0, duration: 0.9, ease: 'back.out(1.45)', clearProps: 'transform' },
+          { opacity: 0, y: 170, rotationX: 16, rotationZ: -2, scale: 0.88, transformPerspective: 1200 },
+          {
+            opacity: 1,
+            y: 0,
+            rotationX: 0,
+            rotationZ: 0,
+            scale: 1,
+            duration: 1.05,
+            ease: 'motionBob',
+            clearProps: 'transform',
+          },
           0
         );
       }
+      if (tShutterLeft) {
+        tabletTl.fromTo(
+          tShutterLeft,
+          { clipPath: 'inset(100% 0% 0% 0% round 8px)' },
+          { clipPath: 'inset(0% 0% 0% 0% round 8px)', duration: 0.85, ease: 'motionWhip', clearProps: 'clipPath' },
+          0.02
+        );
+      }
+      if (tZoomLeft) {
+        tabletTl.fromTo(
+          tZoomLeft,
+          { scale: 1.24, yPercent: 6 },
+          { scale: 1, yPercent: 0, duration: 1.05, ease: 'motionWhip', clearProps: 'transform' },
+          0.02
+        );
+      }
+
+      // 2. Top-Right coastal frame: drops from top + downward aperture wipe
       if (tTopRight) {
         tabletTl.fromTo(
           tTopRight,
-          { opacity: 0, y: -120, x: 16, rotation: -2.5 },
-          { opacity: 1, y: 0, x: 0, rotation: 0, duration: 0.85, ease: 'back.out(1.6)', clearProps: 'transform' },
-          0.12
+          { opacity: 0, y: -175, x: 18, rotationX: -18, rotationZ: -3.5, scale: 0.88, transformPerspective: 1200 },
+          {
+            opacity: 1,
+            y: 0,
+            x: 0,
+            rotationX: 0,
+            rotationZ: 0,
+            scale: 1,
+            duration: 1.0,
+            ease: 'motionBob',
+            clearProps: 'transform',
+          },
+          0.11
         );
       }
+      if (tShutterTopRight) {
+        tabletTl.fromTo(
+          tShutterTopRight,
+          { clipPath: 'inset(0% 0% 100% 0% round 8px)' },
+          { clipPath: 'inset(0% 0% 0% 0% round 8px)', duration: 0.8, ease: 'motionWhip', clearProps: 'clipPath' },
+          0.13
+        );
+      }
+      if (tZoomTopRight) {
+        tabletTl.fromTo(
+          tZoomTopRight,
+          { scale: 1.22, yPercent: -6 },
+          { scale: 1, yPercent: 0, duration: 1.0, ease: 'motionWhip', clearProps: 'transform' },
+          0.13
+        );
+      }
+
+      // 3. Bottom-Right townhouse frame: sweeps in from right + horizontal aperture wipe
       if (tBottomRight) {
         tabletTl.fromTo(
           tBottomRight,
-          { opacity: 0, x: 140, y: 12, rotation: 2 },
-          { opacity: 1, x: 0, y: 0, rotation: 0, duration: 0.85, ease: 'back.out(1.55)', clearProps: 'transform' },
+          { opacity: 0, x: 195, y: 18, rotationY: -20, rotationZ: 3, scale: 0.88, transformPerspective: 1200 },
+          {
+            opacity: 1,
+            x: 0,
+            y: 0,
+            rotationY: 0,
+            rotationZ: 0,
+            scale: 1,
+            duration: 1.0,
+            ease: 'motionBob',
+            clearProps: 'transform',
+          },
+          0.22
+        );
+      }
+      if (tShutterBottomRight) {
+        tabletTl.fromTo(
+          tShutterBottomRight,
+          { clipPath: 'inset(0% 0% 0% 100% round 8px)' },
+          { clipPath: 'inset(0% 0% 0% 0% round 8px)', duration: 0.8, ease: 'motionWhip', clearProps: 'clipPath' },
+          0.24
+        );
+      }
+      if (tZoomBottomRight) {
+        tabletTl.fromTo(
+          tZoomBottomRight,
+          { scale: 1.22, xPercent: 10 },
+          { scale: 1, xPercent: 0, duration: 1.0, ease: 'motionWhip', clearProps: 'transform' },
           0.24
         );
       }
     });
 
-    // Desktop (1024px+): Dramatic 4-Axis Convergence (Bottom, Top, Right, Deep Center Z-Pop) + Scroll Fan-Out
+    // Desktop (1024px+): True Motion-Designer 4-Axis Dual-Layer 3D Convergence + Pointer Rig + Scroll Fan-Out
     mm.add('(min-width: 1024px)', () => {
       const heroSec = document.getElementById('hero-section');
+      const heroStage = document.querySelector('.hero-desktop-stage');
+
       const heroFrameMain = document.querySelector('.hero-frame-main');
-      const heroImgZoomMain = document.querySelector('.hero-img-zoom-main');
+      const heroShutterMain = document.querySelector('.hero-shutter-main');
+      const heroZoomMain = document.querySelector('.hero-zoom-main');
+
       const heroFrameTopRight = document.querySelector('.hero-frame-top-right');
+      const heroShutterTopRight = document.querySelector('.hero-shutter-top-right');
+      const heroZoomTopRight = document.querySelector('.hero-zoom-top-right');
+
       const heroFrameBottomRight = document.querySelector('.hero-frame-bottom-right');
+      const heroShutterBottomRight = document.querySelector('.hero-shutter-bottom-right');
+      const heroZoomBottomRight = document.querySelector('.hero-zoom-bottom-right');
+
       const heroFrameInset = document.querySelector('.hero-frame-inset');
+      const heroShutterInset = document.querySelector('.hero-shutter-inset');
+      const heroZoomInset = document.querySelector('.hero-zoom-inset');
 
-      const desktopTl = gsap.timeline({ delay: 0.06 });
+      const desktopTl = gsap.timeline({ delay: 0.03 });
 
-      // 1. Primary Interior surges up dramatically from bottom
+      // 1. Primary Living Room (Bottom -> Up): surging physical mass + shutter roll + counter-zoom
       if (heroFrameMain) {
         desktopTl.fromTo(
           heroFrameMain,
-          { opacity: 0, y: 150, scale: 0.92, rotation: -1.5 },
+          {
+            opacity: 0,
+            y: 230,
+            x: -26,
+            rotationX: 20,
+            rotationZ: -2,
+            scale: 0.85,
+            transformPerspective: 1400,
+          },
           {
             opacity: 1,
             y: 0,
+            x: 0,
+            rotationX: 0,
+            rotationZ: 0,
             scale: 1,
-            rotation: 0,
-            duration: 0.95,
-            ease: 'back.out(1.45)',
+            duration: 1.12,
+            ease: 'motionBob',
             clearProps: 'transform',
           },
           0
         );
       }
-      if (heroImgZoomMain) {
+      if (heroShutterMain) {
         desktopTl.fromTo(
-          heroImgZoomMain,
-          { scale: 1.18 },
-          { scale: 1, duration: 1.1, ease: 'power3.out', clearProps: 'transform' },
-          0
+          heroShutterMain,
+          { clipPath: 'inset(100% 0% 0% 0% round 8px)' },
+          { clipPath: 'inset(0% 0% 0% 0% round 8px)', duration: 0.9, ease: 'motionWhip', clearProps: 'clipPath' },
+          0.02
+        );
+      }
+      if (heroZoomMain) {
+        desktopTl.fromTo(
+          heroZoomMain,
+          { scale: 1.28, yPercent: 7 },
+          { scale: 1, yPercent: 0, duration: 1.15, ease: 'motionWhip', clearProps: 'transform' },
+          0.02
         );
       }
 
-      // 2. Top-Right Coastal drops cleanly from above
+      // 2. Coastal Apartment (Top -> Down): rapid overhead drop + shutter reveal + counter-pan
       if (heroFrameTopRight) {
         desktopTl.fromTo(
           heroFrameTopRight,
-          { opacity: 0, y: -155, x: 18, rotation: -3 },
+          {
+            opacity: 0,
+            y: -240,
+            x: 24,
+            rotationX: -22,
+            rotationZ: -4.5,
+            scale: 0.86,
+            transformPerspective: 1400,
+          },
           {
             opacity: 1,
             y: 0,
             x: 0,
-            rotation: 0,
-            duration: 0.9,
-            ease: 'back.out(1.65)',
+            rotationX: 0,
+            rotationZ: 0,
+            scale: 1,
+            duration: 1.05,
+            ease: 'motionBob',
             clearProps: 'transform',
           },
-          0.14
+          0.11
+        );
+      }
+      if (heroShutterTopRight) {
+        desktopTl.fromTo(
+          heroShutterTopRight,
+          { clipPath: 'inset(0% 0% 100% 0% round 8px)' },
+          { clipPath: 'inset(0% 0% 0% 0% round 8px)', duration: 0.84, ease: 'motionWhip', clearProps: 'clipPath' },
+          0.13
+        );
+      }
+      if (heroZoomTopRight) {
+        desktopTl.fromTo(
+          heroZoomTopRight,
+          { scale: 1.24, xPercent: -8, yPercent: -6 },
+          { scale: 1, xPercent: 0, yPercent: 0, duration: 1.05, ease: 'motionWhip', clearProps: 'transform' },
+          0.13
         );
       }
 
-      // 3. Bottom-Right Townhouse sweeps in from the right edge
+      // 3. Kensington Room (Right -> Left): crisp lateral whip + horizontal shutter + photo glide
       if (heroFrameBottomRight) {
         desktopTl.fromTo(
           heroFrameBottomRight,
-          { opacity: 0, x: 175, y: 12, rotation: 2.5 },
+          {
+            opacity: 0,
+            x: 280,
+            y: 26,
+            rotationY: -26,
+            rotationZ: 3.5,
+            scale: 0.86,
+            transformPerspective: 1400,
+          },
           {
             opacity: 1,
             x: 0,
             y: 0,
-            rotation: 0,
-            duration: 0.9,
-            ease: 'back.out(1.6)',
+            rotationY: 0,
+            rotationZ: 0,
+            scale: 1,
+            duration: 1.05,
+            ease: 'motionBob',
             clearProps: 'transform',
           },
-          0.26
+          0.22
+        );
+      }
+      if (heroShutterBottomRight) {
+        desktopTl.fromTo(
+          heroShutterBottomRight,
+          { clipPath: 'inset(0% 0% 0% 100% round 8px)' },
+          { clipPath: 'inset(0% 0% 0% 0% round 8px)', duration: 0.84, ease: 'motionWhip', clearProps: 'clipPath' },
+          0.24
+        );
+      }
+      if (heroZoomBottomRight) {
+        desktopTl.fromTo(
+          heroZoomBottomRight,
+          { scale: 1.22, xPercent: 12 },
+          { scale: 1, xPercent: 0, duration: 1.05, ease: 'motionWhip', clearProps: 'transform' },
+          0.24
         );
       }
 
-      // 4. Foreground Exterior punches forward from deep inside the page center
+      // 4. Foreground Exterior Bridge (Deep Page Center -> Forward Z-Pop): emerges cleanly from Z-depth
       if (heroFrameInset) {
         desktopTl.fromTo(
           heroFrameInset,
-          { opacity: 0, scale: 0.22, filter: 'blur(6px)', transformOrigin: 'center center' },
+          {
+            opacity: 0,
+            z: -420,
+            scale: 0.14,
+            y: 34,
+            rotationX: 24,
+            rotationY: -14,
+            filter: 'blur(12px)',
+            boxShadow: '0 2px 6px rgba(28, 24, 21, 0.04)',
+            transformPerspective: 1400,
+            transformOrigin: 'center center',
+          },
           {
             opacity: 1,
+            z: 0,
             scale: 1,
+            y: 0,
+            rotationX: 0,
+            rotationY: 0,
             filter: 'blur(0px)',
-            duration: 1.05,
-            ease: 'elastic.out(1, 0.72)',
-            clearProps: 'transform,filter',
+            boxShadow: '0 22px 44px -14px rgba(28, 24, 21, 0.24)',
+            duration: 1.18,
+            ease: 'motionBob',
+            clearProps: 'transform,filter,boxShadow',
           },
-          0.38
+          0.33
+        );
+      }
+      if (heroShutterInset) {
+        desktopTl.fromTo(
+          heroShutterInset,
+          { clipPath: 'inset(18% 18% 18% 18% round 10px)' },
+          { clipPath: 'inset(0% 0% 0% 0% round 8px)', duration: 0.9, ease: 'motionWhip', clearProps: 'clipPath' },
+          0.35
+        );
+      }
+      if (heroZoomInset) {
+        desktopTl.fromTo(
+          heroZoomInset,
+          { scale: 1.32 },
+          { scale: 1, duration: 1.15, ease: 'motionWhip', clearProps: 'transform' },
+          0.35
         );
       }
 
-      // Continuous scroll-driven spread across all 4 frames as user leaves hero
+      // Interactive Pointer Parallax Depth Rig (isolated onto .hero-desktop-stage + .hero-cursor-* layers)
+      const cursor1 = document.querySelector('.hero-cursor-1');
+      const cursor2 = document.querySelector('.hero-cursor-2');
+      const cursor3 = document.querySelector('.hero-cursor-3');
+      const cursor4 = document.querySelector('.hero-cursor-4');
+
+      const stageRotX = heroStage
+        ? gsap.quickTo(heroStage, 'rotationX', { duration: 0.75, ease: 'power3.out' })
+        : null;
+      const stageRotY = heroStage
+        ? gsap.quickTo(heroStage, 'rotationY', { duration: 0.75, ease: 'power3.out' })
+        : null;
+
+      const c1X = cursor1 ? gsap.quickTo(cursor1, 'x', { duration: 0.65, ease: 'power3.out' }) : null;
+      const c1Y = cursor1 ? gsap.quickTo(cursor1, 'y', { duration: 0.65, ease: 'power3.out' }) : null;
+      const c2X = cursor2 ? gsap.quickTo(cursor2, 'x', { duration: 0.65, ease: 'power3.out' }) : null;
+      const c2Y = cursor2 ? gsap.quickTo(cursor2, 'y', { duration: 0.65, ease: 'power3.out' }) : null;
+      const c3X = cursor3 ? gsap.quickTo(cursor3, 'x', { duration: 0.65, ease: 'power3.out' }) : null;
+      const c3Y = cursor3 ? gsap.quickTo(cursor3, 'y', { duration: 0.65, ease: 'power3.out' }) : null;
+      const c4X = cursor4 ? gsap.quickTo(cursor4, 'x', { duration: 0.55, ease: 'power3.out' }) : null;
+      const c4Y = cursor4 ? gsap.quickTo(cursor4, 'y', { duration: 0.55, ease: 'power3.out' }) : null;
+
+      const handleHeroPointerMove = (e: MouseEvent) => {
+        if (!heroSec) return;
+        const rect = heroSec.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / rect.width - 0.5;
+        const ny = (e.clientY - rect.top) / rect.height - 0.5;
+
+        stageRotY?.(nx * 6.4);
+        stageRotX?.(-ny * 5.2);
+
+        c1X?.(nx * 16);
+        c1Y?.(ny * 14);
+        c2X?.(nx * -26);
+        c2Y?.(ny * 20);
+        c3X?.(nx * 28);
+        c3Y?.(ny * -18);
+        c4X?.(nx * 52);
+        c4Y?.(ny * 38);
+      };
+
+      const handleHeroPointerLeave = () => {
+        stageRotX?.(0);
+        stageRotY?.(0);
+        c1X?.(0);
+        c1Y?.(0);
+        c2X?.(0);
+        c2Y?.(0);
+        c3X?.(0);
+        c3Y?.(0);
+        c4X?.(0);
+        c4Y?.(0);
+      };
+
+      if (heroSec) {
+        heroSec.addEventListener('mousemove', handleHeroPointerMove);
+        heroSec.addEventListener('mouseleave', handleHeroPointerLeave);
+      }
+
+      // Continuous Scroll-Driven 3D Fan-Out across outer .hero-parallax-* layers
       const parallaxMain = document.querySelector('.hero-parallax-main');
       const parallaxTopRight = document.querySelector('.hero-parallax-top-right');
       const parallaxBottomRight = document.querySelector('.hero-parallax-bottom-right');
@@ -323,68 +596,80 @@ export const HomePage: React.FC = () => {
 
       if (heroSec && parallaxMain) {
         gsap.to(parallaxMain, {
-          y: -36,
-          x: -16,
+          y: -48,
+          x: -24,
+          rotation: -1.8,
           ease: 'none',
           scrollTrigger: {
             trigger: heroSec,
             start: 'top top',
             end: 'bottom top',
-            scrub: 0.85,
+            scrub: 0.75,
           },
         });
       }
       if (heroSec && parallaxTopRight) {
         gsap.to(parallaxTopRight, {
-          y: -64,
-          x: 18,
+          y: -84,
+          x: 26,
+          rotation: 2.4,
           ease: 'none',
           scrollTrigger: {
             trigger: heroSec,
             start: 'top top',
             end: 'bottom top',
-            scrub: 0.85,
+            scrub: 0.75,
           },
         });
       }
       if (heroSec && parallaxBottomRight) {
         gsap.to(parallaxBottomRight, {
-          y: -22,
-          x: 24,
+          y: -26,
+          x: 34,
+          rotation: 1.8,
           ease: 'none',
           scrollTrigger: {
             trigger: heroSec,
             start: 'top top',
             end: 'bottom top',
-            scrub: 0.85,
+            scrub: 0.75,
           },
         });
       }
       if (heroSec && parallaxInset) {
         gsap.to(parallaxInset, {
-          y: -90,
-          scale: 1.04,
+          y: -115,
+          x: -10,
+          scale: 1.07,
+          rotation: -2.2,
           ease: 'none',
           scrollTrigger: {
             trigger: heroSec,
             start: 'top top',
             end: 'bottom top',
-            scrub: 0.85,
+            scrub: 0.75,
           },
         });
       }
       if (heroSec && heroCopy) {
         gsap.to(heroCopy, {
-          y: 18,
+          y: 20,
           ease: 'none',
           scrollTrigger: {
             trigger: heroSec,
             start: 'top top',
             end: 'bottom top',
-            scrub: 0.85,
+            scrub: 0.75,
           },
         });
       }
+
+      return () => {
+        if (heroSec) {
+          heroSec.removeEventListener('mousemove', handleHeroPointerMove);
+          heroSec.removeEventListener('mouseleave', handleHeroPointerLeave);
+        }
+      };
     });
 
     // 2. FEATURED SHORT STAYS: Horizontal Split + Architectural Photo Curtain Wipe
@@ -828,104 +1113,182 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
-            {/* Tablet (640px - 1023px): Balanced 3-Frame Gallery */}
-            <div className="hidden sm:grid lg:hidden hero-visual-tablet grid-cols-12 gap-3.5 h-[300px] md:h-[340px] min-h-0">
-              <div className="hero-tablet-left col-span-7 h-full min-h-0 rounded-xl border border-[#E4DFD5] bg-white p-1.5 shadow-xs will-change-transform">
-                <div className="relative w-full h-full rounded-lg overflow-hidden group">
-                  <CuratedImage
-                    src="/hero-image.avif"
-                    alt="Furnished living room in a Near Home apartment"
-                    containerClassName="absolute inset-0 w-full h-full"
-                    className="group-hover:scale-105 transition-transform duration-500 ease-out"
-                    priority={true}
-                  />
+            {/* Tablet (640px - 1023px): Balanced 3-Frame Choreographed Gallery */}
+            <div className="hidden sm:grid lg:hidden hero-visual-tablet grid-cols-12 gap-3.5 h-[300px] md:h-[340px] min-h-0 [perspective:1200px]">
+              <button
+                type="button"
+                onClick={() => navigate('/residences/the-oakwood-loft-lagos')}
+                className="hero-tablet-left col-span-7 h-full min-h-0 rounded-xl border border-[#E4DFD5] bg-white p-1.5 shadow-xs will-change-transform group cursor-pointer text-left"
+              >
+                <div className="hero-tablet-shutter-left relative w-full h-full rounded-lg overflow-hidden">
+                  <div className="hero-tablet-zoom-left relative w-full h-full will-change-transform">
+                    <CuratedImage
+                      src="/hero-image.avif"
+                      alt="Furnished living room in a Near Home apartment"
+                      containerClassName="absolute inset-0 w-full h-full"
+                      className="group-hover:scale-105 transition-transform duration-500 ease-out"
+                      priority={true}
+                      instant={true}
+                    />
+                  </div>
+                  <span className="pointer-events-none absolute left-2.5 bottom-2.5 px-2.5 py-1 rounded-md bg-[#1C1815]/80 backdrop-blur-xs text-[11px] font-medium text-white opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
+                    Ikoyi, Lagos
+                  </span>
                 </div>
-              </div>
+              </button>
               <div className="col-span-5 grid grid-rows-2 gap-3.5 h-full min-h-0">
-                <div className="hero-tablet-top-right h-full min-h-0 rounded-xl border border-[#E4DFD5] bg-white p-1.5 shadow-xs will-change-transform">
-                  <div className="relative w-full h-full rounded-lg overflow-hidden group">
-                    <CuratedImage
-                      src="/cape%20town/cape1.jfif"
-                      alt="Light-wood living room overlooking Camps Bay"
-                      containerClassName="absolute inset-0 w-full h-full"
-                      className="group-hover:scale-105 transition-transform duration-500 ease-out"
-                      priority={true}
-                    />
+                <button
+                  type="button"
+                  onClick={() => navigate('/residences/the-atlantic-horizon-villa-capetown')}
+                  className="hero-tablet-top-right h-full min-h-0 rounded-xl border border-[#E4DFD5] bg-white p-1.5 shadow-xs will-change-transform group cursor-pointer text-left"
+                >
+                  <div className="hero-tablet-shutter-top-right relative w-full h-full rounded-lg overflow-hidden">
+                    <div className="hero-tablet-zoom-top-right relative w-full h-full will-change-transform">
+                      <CuratedImage
+                        src="/cape%20town/cape1.jfif"
+                        alt="Light-wood living room overlooking Camps Bay"
+                        containerClassName="absolute inset-0 w-full h-full"
+                        className="group-hover:scale-105 transition-transform duration-500 ease-out"
+                        priority={true}
+                        instant={true}
+                      />
+                    </div>
+                    <span className="pointer-events-none absolute left-2 bottom-2 px-2 py-0.5 rounded-md bg-[#1C1815]/80 backdrop-blur-xs text-[11px] font-medium text-white opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
+                      Camps Bay, Cape Town
+                    </span>
                   </div>
-                </div>
-                <div className="hero-tablet-bottom-right h-full min-h-0 rounded-xl border border-[#E4DFD5] bg-white p-1.5 shadow-xs will-change-transform">
-                  <div className="relative w-full h-full rounded-lg overflow-hidden group">
-                    <CuratedImage
-                      src="/london/london2.jfif"
-                      alt="Brick Kensington townhouse residence"
-                      containerClassName="absolute inset-0 w-full h-full"
-                      className="group-hover:scale-105 transition-transform duration-500 ease-out"
-                      priority={true}
-                    />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/residences/the-mews-library-london')}
+                  className="hero-tablet-bottom-right h-full min-h-0 rounded-xl border border-[#E4DFD5] bg-white p-1.5 shadow-xs will-change-transform group cursor-pointer text-left"
+                >
+                  <div className="hero-tablet-shutter-bottom-right relative w-full h-full rounded-lg overflow-hidden">
+                    <div className="hero-tablet-zoom-bottom-right relative w-full h-full will-change-transform">
+                      <CuratedImage
+                        src="/london/london2.jfif"
+                        alt="Brick Kensington townhouse residence"
+                        containerClassName="absolute inset-0 w-full h-full"
+                        className="group-hover:scale-105 transition-transform duration-500 ease-out"
+                        priority={true}
+                        instant={true}
+                      />
+                    </div>
+                    <span className="pointer-events-none absolute left-2 bottom-2 px-2 py-0.5 rounded-md bg-[#1C1815]/80 backdrop-blur-xs text-[11px] font-medium text-white opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
+                      Kensington, London
+                    </span>
                   </div>
-                </div>
+                </button>
               </div>
             </div>
 
-            {/* Desktop (1024px+): 4-Frame Staggered Architectural Collage */}
-            <div className="hidden lg:block relative h-[410px] xl:h-[445px] w-full">
+            {/* Desktop (1024px+): 4-Frame Choreographed 3D Stage */}
+            <div className="hidden lg:block hero-desktop-stage relative h-[410px] xl:h-[445px] w-full [perspective:1400px] [transform-style:preserve-3d]">
               {/* Frame 1: Left Primary Interior (Surges from Bottom) */}
               <div className="hero-parallax-main absolute top-3 left-0 w-[58%] h-[78%] z-10 will-change-transform">
-                <div className="hero-frame-main w-full h-full rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-1.5 shadow-sm will-change-transform group">
-                  <div className="hero-img-zoom-main relative w-full h-full rounded-lg overflow-hidden will-change-transform">
-                    <CuratedImage
-                      src="/hero-image.avif"
-                      alt="Sunlit living room in a Near Home apartment"
-                      containerClassName="absolute inset-0 w-full h-full"
-                      className="group-hover:scale-105 transition-transform duration-500 ease-out"
-                      priority={true}
-                    />
-                  </div>
+                <div className="hero-cursor-1 w-full h-full will-change-transform">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/residences/the-oakwood-loft-lagos')}
+                    className="hero-frame-main w-full h-full rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-1.5 shadow-sm will-change-transform group cursor-pointer text-left"
+                  >
+                    <div className="hero-shutter-main relative w-full h-full rounded-lg overflow-hidden">
+                      <div className="hero-zoom-main relative w-full h-full will-change-transform">
+                        <CuratedImage
+                          src="/hero-image.avif"
+                          alt="Sunlit living room in a Near Home apartment"
+                          containerClassName="absolute inset-0 w-full h-full"
+                          className="group-hover:scale-105 transition-transform duration-500 ease-out"
+                          priority={true}
+                          instant={true}
+                        />
+                      </div>
+                      <span className="pointer-events-none absolute left-3 bottom-3 px-2.5 py-1 rounded-md bg-[#1C1815]/80 backdrop-blur-xs text-[11px] font-medium text-white opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
+                        Ikoyi, Lagos
+                      </span>
+                    </div>
+                  </button>
                 </div>
               </div>
 
               {/* Frame 2: Top-Right Coastal Apartment (Drops from Top) */}
               <div className="hero-parallax-top-right absolute top-0 right-0 w-[39%] h-[47%] z-10 will-change-transform">
-                <div className="hero-frame-top-right w-full h-full rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-1.5 shadow-xs will-change-transform group">
-                  <div className="relative w-full h-full rounded-lg overflow-hidden">
-                    <CuratedImage
-                      src="/cape%20town/cape1.jfif"
-                      alt="Light-wood oceanfront room in Cape Town"
-                      containerClassName="absolute inset-0 w-full h-full"
-                      className="group-hover:scale-105 transition-transform duration-500 ease-out"
-                      priority={true}
-                    />
-                  </div>
+                <div className="hero-cursor-2 w-full h-full will-change-transform">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/residences/the-atlantic-horizon-villa-capetown')}
+                    className="hero-frame-top-right w-full h-full rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-1.5 shadow-xs will-change-transform group cursor-pointer text-left"
+                  >
+                    <div className="hero-shutter-top-right relative w-full h-full rounded-lg overflow-hidden">
+                      <div className="hero-zoom-top-right relative w-full h-full will-change-transform">
+                        <CuratedImage
+                          src="/cape%20town/cape1.jfif"
+                          alt="Light-wood oceanfront room in Cape Town"
+                          containerClassName="absolute inset-0 w-full h-full"
+                          className="group-hover:scale-105 transition-transform duration-500 ease-out"
+                          priority={true}
+                          instant={true}
+                        />
+                      </div>
+                      <span className="pointer-events-none absolute left-2.5 bottom-2.5 px-2.5 py-1 rounded-md bg-[#1C1815]/80 backdrop-blur-xs text-[11px] font-medium text-white opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
+                        Camps Bay, Cape Town
+                      </span>
+                    </div>
+                  </button>
                 </div>
               </div>
 
               {/* Frame 3: Bottom-Right Townhouse Room (Sweeps from Right) */}
               <div className="hero-parallax-bottom-right absolute bottom-4 right-0 w-[39%] h-[44%] z-10 will-change-transform">
-                <div className="hero-frame-bottom-right w-full h-full rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-1.5 shadow-xs will-change-transform group">
-                  <div className="relative w-full h-full rounded-lg overflow-hidden">
-                    <CuratedImage
-                      src="/london/london1.jfif"
-                      alt="Oak-floored Kensington townhouse room"
-                      containerClassName="absolute inset-0 w-full h-full"
-                      className="group-hover:scale-105 transition-transform duration-500 ease-out"
-                      priority={true}
-                    />
-                  </div>
+                <div className="hero-cursor-3 w-full h-full will-change-transform">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/residences/the-mews-library-london')}
+                    className="hero-frame-bottom-right w-full h-full rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-1.5 shadow-xs will-change-transform group cursor-pointer text-left"
+                  >
+                    <div className="hero-shutter-bottom-right relative w-full h-full rounded-lg overflow-hidden">
+                      <div className="hero-zoom-bottom-right relative w-full h-full will-change-transform">
+                        <CuratedImage
+                          src="/london/london1.jfif"
+                          alt="Oak-floored Kensington townhouse room"
+                          containerClassName="absolute inset-0 w-full h-full"
+                          className="group-hover:scale-105 transition-transform duration-500 ease-out"
+                          priority={true}
+                          instant={true}
+                        />
+                      </div>
+                      <span className="pointer-events-none absolute left-2.5 bottom-2.5 px-2.5 py-1 rounded-md bg-[#1C1815]/80 backdrop-blur-xs text-[11px] font-medium text-white opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
+                        Kensington, London
+                      </span>
+                    </div>
+                  </button>
                 </div>
               </div>
 
               {/* Frame 4: Foreground Exterior Bridge (Emerges from Deep Center) */}
               <div className="hero-parallax-inset absolute bottom-0 left-[21%] w-[44%] h-[33%] z-20 will-change-transform">
-                <div className="hero-frame-inset w-full h-full rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-1.5 shadow-lg will-change-transform group">
-                  <div className="relative w-full h-full rounded-lg overflow-hidden">
-                    <CuratedImage
-                      src="/london/london2.jfif"
-                      alt="Quiet Kensington townhouse exterior"
-                      containerClassName="absolute inset-0 w-full h-full"
-                      className="group-hover:scale-105 transition-transform duration-500 ease-out"
-                      priority={true}
-                    />
-                  </div>
+                <div className="hero-cursor-4 w-full h-full will-change-transform">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/residences/the-mews-library-london')}
+                    className="hero-frame-inset w-full h-full rounded-xl overflow-hidden border border-[#E4DFD5] bg-white p-1.5 shadow-lg will-change-transform group cursor-pointer text-left"
+                  >
+                    <div className="hero-shutter-inset relative w-full h-full rounded-lg overflow-hidden">
+                      <div className="hero-zoom-inset relative w-full h-full will-change-transform">
+                        <CuratedImage
+                          src="/london/london2.jfif"
+                          alt="Quiet Kensington townhouse exterior"
+                          containerClassName="absolute inset-0 w-full h-full"
+                          className="group-hover:scale-105 transition-transform duration-500 ease-out"
+                          priority={true}
+                          instant={true}
+                        />
+                      </div>
+                      <span className="pointer-events-none absolute left-2.5 bottom-2.5 px-2.5 py-1 rounded-md bg-[#1C1815]/80 backdrop-blur-xs text-[11px] font-medium text-white opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
+                        Kensington, London
+                      </span>
+                    </div>
+                  </button>
                 </div>
               </div>
             </div>
